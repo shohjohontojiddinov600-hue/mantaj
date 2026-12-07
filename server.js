@@ -219,6 +219,19 @@ app.delete('/api/projects/:id', authenticateToken, (req, res) => {
   res.json({ ok: true });
 });
 
-app.listen(PORT, () => {
-  console.log(`Montaj Pro serveri ishga tushdi: http://localhost:${PORT}`);
+// Asosiy sahifalar (Vercel va lokal static fallback)
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
+
+app.get('/studio.html', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'studio.html'));
+});
+
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Montaj Pro serveri ishga tushdi: http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;

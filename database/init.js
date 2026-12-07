@@ -1,8 +1,11 @@
 const path = require('path');
 const fs = require('fs');
-const Database = require('better-sqlite3');
+const os = require('os');
 
-const DEFAULT_DB_PATH = path.join(__dirname, 'montaj_pro.db');
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const DEFAULT_DB_PATH = IS_VERCEL
+  ? path.join(os.tmpdir(), 'montaj_pro.db')
+  : path.join(__dirname, 'montaj_pro.db');
 
 const INITIAL_TEMPLATES = [
   {
@@ -174,15 +177,139 @@ const INITIAL_TEMPLATES = [
   }
 ];
 
-function initDatabase(dbPath = DEFAULT_DB_PATH) {
-  const dir = path.dirname(dbPath);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
+function createMemoryDatabase() {
+  const state = {
+    users: [],
+    templates: [],
+    saved_projects: [],
+    seq: { users: 0, templates: 0, saved_projects: 0 }
+  };
 
-  const db = new Database(dbPath);
-  db.pragma('journal_mode = WAL');
-  db.pragma('foreign_keys = ON');
+  return {
+    isMemoryFallback: true,
+    exec() {},
+    pragma() {},
+    close() {},
+    prepare(sql) {
+      const normalized = sql.replace(/\s+/g, ' ').trim();
+      return {
+        get(...params) {
+          if (normalized.startsWith('SELECT COUNT(*) AS count FROM templates')) {
+            return { count: state.templates.length };
+          }
+          if (normalized.startsWith('SELECT id FROM users WHERE username = ?')) {
+            const row = state.users.find((u) => u.username === params[0]);
+            return row ? { id: row.id } : undefined;
+          }
+          if (normalized.startsWith('SELECT id, username, password_hash FROM users WHERE username = ?')) {
+            return state.users.find((u) => u.username === params[0]);
+          }
+          if (normalized.startsWith('SELECT id FROM saved_projects WHERE id = ? AND user_id = ?')) {
+            const row = state.saved_projects.find((p) => p.id === params[0] && p.user_id === params[1]);
+            return row ? { id: row.id } : undefined;
+          }
+          if (normalized.startsWith('SELECT id, user_id, project_name, project_type, settings_json, updated_at FROM saved_projects WHERE id = ?')) {
+            return state.saved_projects.find((p) => p.id === params[0]);
+          }
+          return undefined;
+        },
+        all(...params) {
+          if (normalized.includes('FROM templates WHERE category = ?')) {
+            return state.templates.filter((t) => t.category === params[0]);
+          }
+          if (normalized.includes('FROM templates ORDER BY id ASC')) {
+            return [...state.templates];
+          }
+          if (normalized.includes('FROM saved_projects WHERE user_id = ?')) {
+            return state.saved_projects
+              .filter((p) => p.user_id === params[0])
+              .slice()
+              .sort((a, b) => b.id - a.id);
+          }
+          return [];
+        },
+        run(...params) {
+          if (normalized.startsWith('INSERT INTO users')) {
+            const id = ++state.seq.users;
+            state.users.push({
+              id,
+              username: params[0],
+              password_hash: params[1],
+              created_at: new Date().toISOString()
+            });
+            return { lastInsertRowid: id, changes: 1 };
+          }
+          if (normalized.startsWith('INSERT INTO templates')) {
+            const id = ++state.seq.templates;
+            state.templates.push({
+              id,
+              title: params[0],
+              category: params[1],
+              aspect_ratio: params[2],
+              config_json: params[3]
+            });
+            return { lastInsertRowid: id, changes: 1 };
+          }
+          if (normalized.startsWith('INSERT INTO saved_projects')) {
+            const id = ++state.seq.saved_projects;
+            state.saved_projects.push({
+              id,
+              user_id: params[0],
+              project_name: params[1],
+              project_type: params[2],
+              settings_json: params[3],
+              updated_at: new Date().toISOString()
+            });
+            return { lastInsertRowid: id, changes: 1 };
+          }
+          if (normalized.startsWith('UPDATE saved_projects')) {
+            const row = state.saved_projects.find((p) => p.id === params[3] && p.user_id === params[4]);
+            if (!row) return { changes: 0 };
+            row.project_name = params[0];
+            row.project_type = params[1];
+            row.settings_json = params[2];
+            row.updated_at = new Date().toISOString();
+            return { changes: 1 };
+          }
+          if (normalized.startsWith('DELETE FROM saved_projects')) {
+            const idx = state.saved_projects.findIndex((p) => p.id === params[0] && p.user_id === params[1]);
+            if (idx === -1) return { changes: 0 };
+            state.saved_projects.splice(idx, 1);
+            return { changes: 1 };
+          }
+          return { changes: 0 };
+        }
+      };
+    }
+  };
+}
+
+function openSqliteDriver(dbPath) {
+  try {
+    const dir = path.dirname(dbPath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    const BetterSqlite3 = require('better-sqlite3');
+    const db = new BetterSqlite3(dbPath);
+    db.pragma('journal_mode = WAL');
+    db.pragma('foreign_keys = ON');
+    return db;
+  } catch (err) {
+    try {
+      const { DatabaseSync } = require('node:sqlite');
+      const db = new DatabaseSync(dbPath);
+      db.exec('PRAGMA foreign_keys = ON;');
+      return db;
+    } catch {
+      console.warn('SQLite driver yuklanmadi, xotira rejimiga o‘tildi:', err.message);
+      return createMemoryDatabase();
+    }
+  }
+}
+
+function initDatabase(dbPath = DEFAULT_DB_PATH) {
+  const db = openSqliteDriver(dbPath);
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
@@ -216,12 +343,9 @@ function initDatabase(dbPath = DEFAULT_DB_PATH) {
     const insertStmt = db.prepare(
       'INSERT INTO templates (title, category, aspect_ratio, config_json) VALUES (?, ?, ?, ?)'
     );
-    const seedMany = db.transaction((items) => {
-      for (const item of items) {
-        insertStmt.run(item.title, item.category, item.aspect_ratio, item.config_json);
-      }
-    });
-    seedMany(INITIAL_TEMPLATES);
+    for (const item of INITIAL_TEMPLATES) {
+      insertStmt.run(item.title, item.category, item.aspect_ratio, item.config_json);
+    }
   }
 
   return db;
@@ -236,5 +360,6 @@ if (require.main === module) {
 
 module.exports = {
   initDatabase,
-  DEFAULT_DB_PATH
+  DEFAULT_DB_PATH,
+  INITIAL_TEMPLATES
 };
