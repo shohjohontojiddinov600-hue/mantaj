@@ -51,6 +51,7 @@
       this.rafId = null;
       this.isDraggingText = false;
       this.pxPerSec = 55;
+      this.imageCurrentTime = 0;
 
       this.state = {
         aspectRatio: '16:9',
@@ -426,17 +427,38 @@
 
       for (const file of files) {
         const url = URL.createObjectURL(file);
-        const duration = await this.probeVideoDuration(url);
-        this.clips.push({
-          id: `${Date.now()}-${Math.random().toString(16).slice(2, 7)}`,
-          name: file.name,
-          url,
-          duration: duration || 5,
-          startTime: 0,
-          endTime: duration || 5,
-          speed: 1,
-          scale: 100
-        });
+        if (file.type && file.type.startsWith('image/')) {
+          const imageEl = await this.loadImageElement(url);
+          if (imageEl) {
+            this.clips.push({
+              id: `${Date.now()}-${Math.random().toString(16).slice(2, 7)}`,
+              type: 'image',
+              name: file.name,
+              url,
+              imageEl,
+              duration: 10,
+              startTime: 0,
+              endTime: 3.5,
+              speed: 1,
+              scale: 100
+            });
+          } else {
+            URL.revokeObjectURL(url);
+          }
+        } else {
+          const duration = await this.probeVideoDuration(url);
+          this.clips.push({
+            id: `${Date.now()}-${Math.random().toString(16).slice(2, 7)}`,
+            type: 'video',
+            name: file.name,
+            url,
+            duration: duration || 5,
+            startTime: 0,
+            endTime: duration || 5,
+            speed: 1,
+            scale: 100
+          });
+        }
       }
 
       if (this.activeClipIndex === -1 && this.clips.length > 0) {
@@ -446,8 +468,17 @@
         this.renderTimeline();
         this.updateTimelineReadout();
       }
-      this.el.videoInput.value = '';
-      window.MontajApp?.showToast(`${files.length} ta video timeline'ga qo'shildi.`, 'success');
+      if (this.el.videoInput) this.el.videoInput.value = '';
+      window.MontajApp?.showToast(`${files.length} ta media fayl timeline'ga qo'shildi.`, 'success');
+    }
+
+    loadImageElement(url) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
     }
 
     probeVideoDuration(url) {
@@ -500,6 +531,13 @@
     }
 
     loadClipIntoPlayer(clip, seekTo) {
+      if (clip.type === 'image') {
+        this.videoEl.pause();
+        this.imageCurrentTime = Math.max(clip.startTime, Math.min(seekTo, clip.endTime));
+        this.renderFrame();
+        return Promise.resolve();
+      }
+
       return new Promise((resolve) => {
         const onSeeked = () => {
           this.videoEl.removeEventListener('seeked', onSeeked);
@@ -532,7 +570,8 @@
         window.MontajApp?.showToast('Bo‘lish uchun klip tanlang.', 'info');
         return;
       }
-      const splitPoint = Number((this.videoEl.currentTime || 0).toFixed(2));
+      const rawTime = clip.type === 'image' ? this.imageCurrentTime : this.videoEl.currentTime;
+      const splitPoint = Number((rawTime || 0).toFixed(2));
       if (splitPoint <= clip.startTime + 0.25 || splitPoint >= clip.endTime - 0.25) {
         window.MontajApp?.showToast('Playhead klip o‘rtasida turishi kerak (chekkadan kamida 0.3s).', 'info');
         return;
@@ -761,7 +800,8 @@
         elapsed += this.getClipPlayDuration(this.clips[i]);
       }
       const cur = this.clips[this.activeClipIndex];
-      const local = Math.max(0, (this.videoEl.currentTime || cur.startTime) - cur.startTime) / (cur.speed || 1);
+      const rawPos = cur.type === 'image' ? this.imageCurrentTime : (this.videoEl.currentTime || cur.startTime);
+      const local = Math.max(0, rawPos - cur.startTime) / (cur.speed || 1);
       return elapsed + local;
     }
 
@@ -808,7 +848,8 @@
         this.renderTimeline();
       } else {
         const cur = this.clips[this.activeClipIndex];
-        if (this.videoEl.currentTime < cur.startTime || this.videoEl.currentTime >= cur.endTime - 0.05) {
+        const curPos = cur.type === 'image' ? this.imageCurrentTime : this.videoEl.currentTime;
+        if (curPos < cur.startTime || curPos >= cur.endTime - 0.05) {
           await this.loadClipIntoPlayer(cur, cur.startTime);
         }
       }
@@ -826,11 +867,18 @@
         this.audioEl.play().catch(() => {});
       }
 
-      this.videoEl.playbackRate = this.clips[this.activeClipIndex]?.speed || 1;
-      await this.videoEl.play().catch(() => {});
+      const startClip = this.clips[this.activeClipIndex];
+      if (startClip?.type !== 'image') {
+        this.videoEl.playbackRate = startClip?.speed || 1;
+        await this.videoEl.play().catch(() => {});
+      }
 
-      const step = async () => {
+      let lastTick = performance.now();
+      const step = async (now) => {
         if (!this.isPlaying) return;
+        const dt = Math.min(0.1, Math.max(0, (now - lastTick) / 1000));
+        lastTick = now;
+
         const clip = this.clips[this.activeClipIndex];
         if (!clip) {
           this.stop();
@@ -838,10 +886,17 @@
           return;
         }
 
+        if (clip.type === 'image') {
+          this.imageCurrentTime += dt * (clip.speed || 1);
+        }
+
         this.renderFrame();
         this.updateTimelineReadout();
 
-        if (this.videoEl.currentTime >= clip.endTime - 0.03 || this.videoEl.ended) {
+        const curPos = clip.type === 'image' ? this.imageCurrentTime : this.videoEl.currentTime;
+        const isClipDone = curPos >= clip.endTime - 0.03 || (clip.type !== 'image' && this.videoEl.ended);
+
+        if (isClipDone) {
           if (this.activeClipIndex < this.clips.length - 1) {
             this.activeClipIndex += 1;
             const nextClip = this.clips[this.activeClipIndex];
@@ -850,7 +905,8 @@
             this.syncInspectorControls();
             this.renderClipList();
             this.renderTimeline();
-            if (this.isPlaying) {
+            lastTick = performance.now();
+            if (this.isPlaying && nextClip.type !== 'image') {
               this.videoEl.playbackRate = nextClip.speed || 1;
               await this.videoEl.play().catch(() => {});
             }
@@ -908,14 +964,23 @@
 
       ctx.filter = `brightness(${filter.brightness}%) contrast(${filter.contrast}%) saturate(${filter.saturate}%) sepia(${filter.sepia}%) grayscale(${filter.grayscale}%)`;
 
-      if (this.videoEl.readyState >= 2 && this.videoEl.videoWidth > 0 && clip) {
-        const vw = this.videoEl.videoWidth;
-        const vh = this.videoEl.videoHeight;
-        const clipElapsed = Math.max(0, this.videoEl.currentTime - clip.startTime);
+      const hasMedia = clip && (clip.type === 'image' ? Boolean(clip.imageEl) : (this.videoEl.readyState >= 2 && this.videoEl.videoWidth > 0));
+
+      if (hasMedia) {
+        const isImg = clip.type === 'image';
+        const sourceEl = isImg ? clip.imageEl : this.videoEl;
+        const vw = isImg ? clip.imageEl.naturalWidth : this.videoEl.videoWidth;
+        const vh = isImg ? clip.imageEl.naturalHeight : this.videoEl.videoHeight;
+        const curPos = isImg ? this.imageCurrentTime : this.videoEl.currentTime;
+        const clipElapsed = Math.max(0, curPos - clip.startTime);
+        const clipDur = Math.max(0.2, clip.endTime - clip.startTime);
         const transDur = 0.4;
         const tNorm = Math.min(1, clipElapsed / transDur);
 
         let extraScale = (clip.scale || 100) / 100;
+        if (isImg) {
+          extraScale *= 1 + 0.07 * Math.min(1, clipElapsed / clipDur);
+        }
         let alpha = 1;
         if (transition === 'fade' && clipElapsed < transDur) {
           alpha = tNorm;
@@ -929,7 +994,7 @@
         const dh = vh * baseScale;
         const dx = (width - dw) / 2;
         const dy = (height - dh) / 2;
-        ctx.drawImage(this.videoEl, dx, dy, dw, dh);
+        ctx.drawImage(sourceEl, dx, dy, dw, dh);
 
         if (transition === 'flash' && clipElapsed < 0.25) {
           ctx.filter = 'none';
@@ -1113,6 +1178,45 @@
       this.el.tX.value = t.xPct ?? 50;
       this.el.tY.value = t.yPct ?? 82;
       this.el.tBgToggle.checked = t.bgEnabled !== false;
+    }
+
+    applyCapCutPreset(ccTpl, customText) {
+      if (!ccTpl) return;
+      const aspect = ccTpl.aspect_ratio || '9:16';
+      const dims = ASPECT_DIMS[aspect] || ASPECT_DIMS['9:16'];
+      this.state.aspectRatio = aspect;
+      this.state.width = dims.width;
+      this.state.height = dims.height;
+      this.state.transition = ccTpl.transition || 'fade';
+
+      if (ccTpl.filter) {
+        this.state.filter = { ...FILTER_PRESETS.normal, ...ccTpl.filter };
+      }
+
+      const styleObj = TEXT_STYLES[ccTpl.textStyle] || TEXT_STYLES.classic;
+      this.state.textOverlay = {
+        ...this.state.textOverlay,
+        text: customText !== undefined ? customText : (ccTpl.text || ''),
+        style: ccTpl.textStyle || 'classic',
+        color: styleObj.color,
+        bgEnabled: styleObj.bgEnabled,
+        bgColor: styleObj.bgColor,
+        stroke: styleObj.stroke,
+        glow: styleObj.glow,
+        xPct: 50,
+        yPct: 82
+      };
+
+      this.el.transPresets?.querySelectorAll('.preset-tile').forEach((c) => {
+        c.classList.toggle('active', c.dataset.vtrans === this.state.transition);
+      });
+      this.el.tStylePresets?.querySelectorAll('.preset-tile').forEach((t) => {
+        t.classList.toggle('active', t.dataset.tstyle === this.state.textOverlay.style);
+      });
+
+      this.syncInputsFromState();
+      this.renderTimeline();
+      this.renderFrame();
     }
 
     applyTemplate(template) {

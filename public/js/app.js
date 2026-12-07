@@ -382,7 +382,7 @@
       await refreshSavedProjectsList();
     });
 
-    // Query params: ?mode=photo|collage|video or ?templateId=1
+    // Query params: ?mode=photo|collage|video, ?templateId=1, or ?capcutId=cc-1
     const params = new URLSearchParams(window.location.search);
     const modeParam = params.get('mode');
     if (modeParam === 'collage') {
@@ -400,6 +400,26 @@
         if (found) applyTemplateToStudio(found);
       } catch {
         // Ignore if template load fails
+      }
+    }
+
+    const capcutId = params.get('capcutId');
+    const handoff = window.CapCutTemplates ? await window.CapCutTemplates.consumePendingHandoff() : null;
+    const effectiveCcId = capcutId || handoff?.templateId;
+    if (effectiveCcId && window.CapCutTemplates) {
+      const ccTpl = window.CapCutTemplates.getById(effectiveCcId);
+      if (ccTpl) {
+        switchStudioMode('video');
+        videoEditor?.applyCapCutPreset(ccTpl, handoff?.customText);
+        if (handoff?.audioFile) {
+          videoEditor?.handleAudioFile(handoff.audioFile);
+        }
+        if (handoff?.mediaFiles?.length) {
+          await videoEditor?.handleVideoFiles(handoff.mediaFiles);
+          showToast(`"${ccTpl.title}" tayyor! Ijro eting yoki Eksport tugmasini bosing.`, 'success');
+        } else {
+          showToast(`"${ccTpl.title}" shabloni ochildi. Endi rasm yoki video qo‘shing.`, 'info');
+        }
       }
     }
   }
@@ -601,6 +621,172 @@
     });
   }
 
+  function initCapCut250Gallery() {
+    const grid = document.getElementById('capcut-250-grid');
+    if (!grid || !window.CapCutTemplates) return;
+
+    const all = window.CapCutTemplates.ALL;
+    let activeCat = 'all';
+    let searchQuery = '';
+    let visibleLimit = 24;
+    let activeModalTemplate = null;
+    let chosenMediaFiles = [];
+    let chosenAudioFile = null;
+
+    const showingLabel = document.getElementById('capcut-showing-label');
+    const loadMoreBtn = document.getElementById('capcut-load-more-btn');
+    const showAllBtn = document.getElementById('capcut-show-all-btn');
+    const searchInput = document.getElementById('capcut-search-input');
+
+    const getFiltered = () => {
+      const q = searchQuery.trim().toLowerCase();
+      return all.filter((t) => {
+        const matchCat = activeCat === 'all' || t.category === activeCat;
+        const matchQuery = !q || t.title.toLowerCase().includes(q) || t.categoryLabel.toLowerCase().includes(q) || t.text.toLowerCase().includes(q);
+        return matchCat && matchQuery;
+      });
+    };
+
+    const openUseModal = (tpl) => {
+      activeModalTemplate = tpl;
+      chosenMediaFiles = [];
+      chosenAudioFile = null;
+      document.getElementById('cc-use-title').textContent = tpl.title;
+      document.getElementById('cc-use-meta').textContent = `${tpl.aspect_ratio} • ${tpl.duration}s • ${tpl.categoryLabel}`;
+      document.getElementById('cc-use-slots').textContent = `Tavsiya: ${tpl.slots} ta rasm/video`;
+      document.getElementById('cc-use-text').value = tpl.text;
+      document.getElementById('cc-use-files-list').innerHTML = '<span class="muted-note">Hali fayl tanlanmagan (xohlasangiz studiyada ham qo‘shishingiz mumkin).</span>';
+      document.getElementById('cc-use-audio-label').textContent = 'Tanlanmagan';
+      document.getElementById('cc-use-media-input').value = '';
+      document.getElementById('cc-use-audio-input').value = '';
+      openModal('capcut-use-modal');
+    };
+
+    const render = () => {
+      const filtered = getFiltered();
+      const slice = filtered.slice(0, visibleLimit);
+
+      if (showingLabel) {
+        showingLabel.textContent = `${slice.length} / ${filtered.length} ko'rsatilmoqda`;
+      }
+      if (loadMoreBtn) {
+        loadMoreBtn.classList.toggle('hidden', slice.length >= filtered.length);
+      }
+      if (showAllBtn) {
+        showAllBtn.classList.toggle('hidden', slice.length >= filtered.length);
+      }
+
+      if (!slice.length) {
+        grid.innerHTML = '<div class="muted-note">Mos shablon topilmadi.</div>';
+        return;
+      }
+
+      grid.innerHTML = '';
+      const frag = document.createDocumentFragment();
+      slice.forEach((tpl) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'cc-card';
+        card.innerHTML = `
+          <div class="cc-poster" style="background: linear-gradient(135deg, ${tpl.palette[0]}, ${tpl.palette[1]});">
+            <div class="cc-poster-top">
+              <span class="cc-pill">#${tpl.number} • ${tpl.aspect_ratio}</span>
+              <span class="cc-pill">${tpl.duration}s</span>
+            </div>
+            <div class="cc-play-circle" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="7 4 20 12 7 20 7 4"></polygon>
+              </svg>
+            </div>
+            <div class="cc-poster-bottom">
+              <span class="cc-sample-text">${escapeHtml(tpl.text)}</span>
+              <span class="cc-pill">${tpl.slots} fayl</span>
+            </div>
+          </div>
+          <div class="cc-body">
+            <h3>${escapeHtml(tpl.title)}</h3>
+            <div class="cc-meta">
+              <span>${escapeHtml(tpl.categoryLabel)}</span>
+              <span>${tpl.transition}</span>
+            </div>
+            <div class="cc-cta-bar">+ Rasm / Video qo'yib yasash →</div>
+          </div>
+        `;
+        card.addEventListener('click', () => openUseModal(tpl));
+        frag.appendChild(card);
+      });
+      grid.appendChild(frag);
+    };
+
+    document.getElementById('capcut-cat-filters')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-cc-cat]');
+      if (!btn) return;
+      activeCat = btn.dataset.ccCat;
+      visibleLimit = 24;
+      document.querySelectorAll('#capcut-cat-filters .chip').forEach((c) => c.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    });
+
+    searchInput?.addEventListener('input', () => {
+      searchQuery = searchInput.value;
+      visibleLimit = 24;
+      render();
+    });
+
+    loadMoreBtn?.addEventListener('click', () => {
+      visibleLimit += 24;
+      render();
+    });
+
+    showAllBtn?.addEventListener('click', () => {
+      visibleLimit = all.length;
+      render();
+    });
+
+    document.getElementById('cc-use-media-input')?.addEventListener('change', (e) => {
+      chosenMediaFiles = Array.from(e.target.files || []);
+      const listEl = document.getElementById('cc-use-files-list');
+      if (!chosenMediaFiles.length) {
+        listEl.innerHTML = '<span class="muted-note">Hali fayl tanlanmagan.</span>';
+        return;
+      }
+      listEl.innerHTML = '';
+      chosenMediaFiles.forEach((f, idx) => {
+        const tag = document.createElement('span');
+        tag.className = 'tag tag-blue';
+        tag.textContent = `${idx + 1}. ${f.name}`;
+        listEl.appendChild(tag);
+      });
+    });
+
+    document.getElementById('cc-use-audio-input')?.addEventListener('change', (e) => {
+      chosenAudioFile = e.target.files?.[0] || null;
+      document.getElementById('cc-use-audio-label').textContent = chosenAudioFile ? chosenAudioFile.name : 'Tanlanmagan';
+    });
+
+    document.getElementById('cc-use-submit-btn')?.addEventListener('click', async () => {
+      if (!activeModalTemplate) return;
+      const submitBtn = document.getElementById('cc-use-submit-btn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Tayyorlanmoqda...';
+      try {
+        const customText = document.getElementById('cc-use-text').value;
+        await window.CapCutTemplates.savePendingHandoff({
+          templateId: activeModalTemplate.id,
+          customText,
+          mediaFiles: chosenMediaFiles,
+          audioFile: chosenAudioFile
+        });
+        window.location.href = `/studio.html?capcutId=${encodeURIComponent(activeModalTemplate.id)}`;
+      } catch {
+        window.location.href = `/studio.html?capcutId=${encodeURIComponent(activeModalTemplate.id)}`;
+      }
+    });
+
+    render();
+  }
+
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   }
@@ -613,6 +799,7 @@
     renderAuthHeader();
     initModalsAndAuth();
     initBottomNavigation();
+    initCapCut250Gallery();
     initLandingPage();
     initStudioPage();
   });

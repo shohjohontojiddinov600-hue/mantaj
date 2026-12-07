@@ -120,9 +120,44 @@
       </article>
     </section>
 
+    <section id="capcut-250-section" style="margin-bottom: 24px;">
+      <div class="section-header">
+        <div>
+          <h2>CapCut 250+ Tayyor Video Shablonlari</h2>
+          <p class="muted-note" style="font-size: 12.5px;">Istalgan video shablon ustiga bosing — o'z rasm yoki videongizni qo'yib 1 daqiqada tayyor video yasang!</p>
+        </div>
+        <span class="tag tag-blue" id="capcut-count-badge">250 ta shablon</span>
+      </div>
+
+      <div class="capcut-gallery-controls">
+        <div class="capcut-search-row">
+          <input type="search" id="capcut-search-input" class="input" placeholder="Shablon qidirish (masalan: Reels, To'y, Sayohat, Biznes)..." style="max-width: 360px;" />
+          <span class="muted-note" id="capcut-showing-label">24 / 250 ko'rsatilmoqda</span>
+        </div>
+        <div class="chip-group" id="capcut-cat-filters">
+          <button type="button" class="chip active" data-cc-cat="all">Barchasi (250)</button>
+          <button type="button" class="chip" data-cc-cat="reels">Reels &amp; TikTok</button>
+          <button type="button" class="chip" data-cc-cat="love">Sevgi &amp; Xotira</button>
+          <button type="button" class="chip" data-cc-cat="travel">Sayohat &amp; Vlog</button>
+          <button type="button" class="chip" data-cc-cat="business">Biznes &amp; Reklama</button>
+          <button type="button" class="chip" data-cc-cat="wedding">To'y &amp; Bayram</button>
+          <button type="button" class="chip" data-cc-cat="sport">Sport &amp; Motivatsiya</button>
+          <button type="button" class="chip" data-cc-cat="retro">Retro &amp; Kino</button>
+          <button type="button" class="chip" data-cc-cat="youtube">YouTube &amp; Ta'lim</button>
+        </div>
+      </div>
+
+      <div class="capcut-250-grid" id="capcut-250-grid"></div>
+
+      <div class="cc-load-more-wrap">
+        <button type="button" id="capcut-load-more-btn" class="btn btn-secondary">Yana ko'rsatish (+24)</button>
+        <button type="button" id="capcut-show-all-btn" class="btn btn-ghost btn-sm">Hammasini ko'rish (250)</button>
+      </div>
+    </section>
+
     <section>
       <div class="section-header">
-        <h2>Tayyor Shablonlar (Presets)</h2>
+        <h2>Asosiy Studiya Shablonlari (Presets)</h2>
         <div class="chip-group" id="landing-template-filters">
           <button type="button" class="chip active" data-cat="all">Barchasi</button>
           <button type="button" class="chip" data-cat="video">Video</button>
@@ -306,8 +341,54 @@
     </button>
   </nav>
 
+  <!-- CapCut 1-Click Template Use Modal -->
+  <div class="modal-backdrop" id="capcut-use-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="cc-use-title">Shablondan Video Yasash</h3>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="capcut-use-modal">Yopish</button>
+      </div>
+      <div class="modal-body">
+        <div class="nav-actions" style="justify-content: space-between;">
+          <span class="tag tag-blue" id="cc-use-meta">9:16 • 12s</span>
+          <span class="tag" id="cc-use-slots">Tavsiya: 2 ta rasm/video</span>
+        </div>
+
+        <label class="file-drop" for="cc-use-media-input" style="padding: 16px;">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span><strong>O'z rasm yoki videolaringizni tanlang</strong></span>
+          <span class="muted-note">Bir nechta rasm (.jpg, .png) yoki video (.mp4, .webm) tanlashingiz mumkin</span>
+          <input type="file" id="cc-use-media-input" accept="video/*,image/*" multiple />
+        </label>
+
+        <div class="selected-files-chips" id="cc-use-files-list"></div>
+
+        <div class="field">
+          <label for="cc-use-text">Video ustidagi matn (xohlasangiz o'zgartiring)</label>
+          <input type="text" id="cc-use-text" class="input" placeholder="Sarlavha matni..." />
+        </div>
+
+        <label class="file-drop" for="cc-use-audio-input" style="padding: 9px;">
+          <span><strong>+ Fon musiqasi qo'shish (ixtiyoriy, .mp3 / .wav)</strong></span>
+          <span class="muted-note" id="cc-use-audio-label">Tanlanmagan</span>
+          <input type="file" id="cc-use-audio-input" accept="audio/*" />
+        </label>
+
+        <div class="nav-actions" style="justify-content: flex-end; margin-top: 4px;">
+          <button type="button" class="btn btn-secondary" data-close-modal="capcut-use-modal">Bekor qilish</button>
+          <button type="button" id="cc-use-submit-btn" class="btn btn-cyan">Videoni Yasash va Ochish →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="toast-container" id="toast-container"></div>
 
+  <script src="/js/capcut-templates.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>
