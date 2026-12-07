@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="mpGrad" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ff4d4d"/>
+      <stop offset="52%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </linearGradient>
+    <linearGradient id="mpShine" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.32"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#mpGrad)"/>
+  <rect x="3" y="3" width="58" height="58" rx="15" stroke="url(#mpShine)" stroke-width="1.5"/>
+  <!-- Stylized M + Play Cut -->
+  <path d="M15 44V20L27 33L39 20V44" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <polygon points="43,25 53,32 43,39" fill="#ffffff"/>
+  <!-- Sparkle -->
+  <path d="M49 12L50.5 15.5L54 17L50.5 18.5L49 22L47.5 18.5L44 17L47.5 15.5L49 12Z" fill="#fde047"/>
+</svg>
