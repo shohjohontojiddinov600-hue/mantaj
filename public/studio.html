@@ -45,6 +45,7 @@
       <button type="button" id="open-projects-btn" class="btn btn-secondary btn-sm">Loyihalarim</button>
       <button type="button" id="save-project-btn" class="btn btn-secondary btn-sm">Saqlash</button>
       <button type="button" id="auth-open-btn" class="btn btn-ghost btn-sm">Kirish</button>
+      <button type="button" id="register-open-btn" class="btn btn-secondary btn-sm">Ro'yxatdan o'tish</button>
       <div id="user-badge" class="nav-actions hidden">
         <span class="tag tag-blue" id="user-name-label"></span>
         <button type="button" id="logout-btn" class="btn btn-ghost btn-sm">Chiqish</button>
@@ -693,6 +694,10 @@
           <div class="field">
             <label for="auth-password">Parol</label>
             <input id="auth-password" class="input" type="password" placeholder="Kamida 4 ta belgi" required minlength="4" />
+          </div>
+          <div class="field hidden" id="auth-confirm-wrap">
+            <label for="auth-password-confirm">Parolni tasdiqlang</label>
+            <input id="auth-password-confirm" class="input" type="password" placeholder="Parolni qayta kiriting" minlength="4" />
           </div>
           <button type="submit" id="auth-submit-btn" class="btn btn-primary">Kirish</button>
         </form>

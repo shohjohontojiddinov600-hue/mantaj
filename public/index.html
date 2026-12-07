@@ -23,6 +23,7 @@
       <a href="/studio.html?mode=video" class="btn btn-secondary">Video Montaj</a>
       <a href="/studio.html?mode=photo" class="btn btn-secondary">Rasm va Kollaj</a>
       <button type="button" id="auth-open-btn" class="btn btn-ghost">Kirish</button>
+      <button type="button" id="register-open-btn" class="btn btn-secondary">Ro'yxatdan o'tish</button>
       <div id="user-badge" class="nav-actions hidden">
         <span class="tag tag-blue" id="user-name-label"></span>
         <button type="button" id="logout-btn" class="btn btn-ghost btn-sm">Chiqish</button>
@@ -133,6 +134,38 @@
         <div class="muted-note">Shablonlar yuklanmoqda...</div>
       </div>
     </section>
+
+    <section id="register-section" style="padding-bottom: 56px;">
+      <div class="panel-section" style="max-width: 520px; margin: 0 auto; padding: 22px;">
+        <div class="panel-title">
+          <span>Bepul Ro'yxatdan O'tish</span>
+          <span class="tag tag-blue">Loyihalar tarixi</span>
+        </div>
+        <p class="muted-note" style="font-size: 12.5px;">
+          Montaj sozlamalaringizni saqlash va istalgan qurilmadan davom ettirish uchun hisob yarating.
+        </p>
+        <form id="landing-register-form" class="field" style="gap: 11px;">
+          <div class="field">
+            <label for="landing-reg-username">Foydalanuvchi nomi</label>
+            <input id="landing-reg-username" class="input" type="text" placeholder="masalan: sardor_uz" required minlength="3" />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="landing-reg-password">Parol</label>
+              <input id="landing-reg-password" class="input" type="password" placeholder="Kamida 4 ta belgi" required minlength="4" />
+            </div>
+            <div class="field">
+              <label for="landing-reg-confirm">Parolni tasdiqlang</label>
+              <input id="landing-reg-confirm" class="input" type="password" placeholder="Parolni qayta kiriting" required minlength="4" />
+            </div>
+          </div>
+          <div class="nav-actions" style="justify-content: space-between; margin-top: 4px;">
+            <button type="button" id="landing-switch-login" class="btn btn-ghost btn-sm">Hisobingiz bormi? Kirish</button>
+            <button type="submit" class="btn btn-cyan">Ro'yxatdan o'tish</button>
+          </div>
+        </form>
+      </div>
+    </section>
   </main>
 
   <!-- Auth Modal -->
@@ -155,6 +188,10 @@
           <div class="field">
             <label for="auth-password">Parol</label>
             <input id="auth-password" class="input" type="password" placeholder="Kamida 4 ta belgi" required minlength="4" />
+          </div>
+          <div class="field hidden" id="auth-confirm-wrap">
+            <label for="auth-password-confirm">Parolni tasdiqlang</label>
+            <input id="auth-password-confirm" class="input" type="password" placeholder="Parolni qayta kiriting" minlength="4" />
           </div>
           <button type="submit" id="auth-submit-btn" class="btn btn-primary">Kirish</button>
         </form>

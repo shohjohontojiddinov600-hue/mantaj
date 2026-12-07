@@ -66,16 +66,38 @@
   function renderAuthHeader() {
     const user = getUser();
     const openBtn = document.getElementById('auth-open-btn');
+    const regOpenBtn = document.getElementById('register-open-btn');
     const badge = document.getElementById('user-badge');
     const nameLabel = document.getElementById('user-name-label');
+    const registerSection = document.getElementById('register-section');
 
     if (user && getToken()) {
       openBtn?.classList.add('hidden');
+      regOpenBtn?.classList.add('hidden');
+      registerSection?.classList.add('hidden');
       badge?.classList.remove('hidden');
       if (nameLabel) nameLabel.textContent = `@${user.username}`;
     } else {
       openBtn?.classList.remove('hidden');
+      regOpenBtn?.classList.remove('hidden');
+      registerSection?.classList.remove('hidden');
       badge?.classList.add('hidden');
+    }
+  }
+
+  function setAuthTab(mode) {
+    authMode = mode === 'register' ? 'register' : 'login';
+    document.querySelectorAll('[data-auth-tab]').forEach((t) => {
+      t.classList.toggle('active', t.dataset.authTab === authMode);
+    });
+    const confirmWrap = document.getElementById('auth-confirm-wrap');
+    const confirmInput = document.getElementById('auth-password-confirm');
+    if (confirmWrap) confirmWrap.classList.toggle('hidden', authMode !== 'register');
+    if (confirmInput) confirmInput.required = authMode === 'register';
+
+    const submitBtn = document.getElementById('auth-submit-btn');
+    if (submitBtn) {
+      submitBtn.textContent = authMode === 'login' ? 'Kirish' : "Ro'yxatdan o'tish";
     }
   }
 
@@ -98,29 +120,39 @@
       });
     });
 
-    document.getElementById('auth-open-btn')?.addEventListener('click', () => openModal('auth-modal'));
+    document.getElementById('auth-open-btn')?.addEventListener('click', () => {
+      setAuthTab('login');
+      openModal('auth-modal');
+    });
+    document.getElementById('register-open-btn')?.addEventListener('click', () => {
+      setAuthTab('register');
+      openModal('auth-modal');
+    });
+    document.getElementById('landing-switch-login')?.addEventListener('click', () => {
+      setAuthTab('login');
+      openModal('auth-modal');
+    });
     document.getElementById('logout-btn')?.addEventListener('click', () => {
       clearAuthSession();
       showToast('Tizimdan chiqdingiz.', 'info');
     });
 
     document.querySelectorAll('[data-auth-tab]').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        authMode = tab.dataset.authTab;
-        document.querySelectorAll('[data-auth-tab]').forEach((t) => {
-          t.classList.toggle('active', t.dataset.authTab === authMode);
-        });
-        const submitBtn = document.getElementById('auth-submit-btn');
-        if (submitBtn) {
-          submitBtn.textContent = authMode === 'login' ? 'Kirish' : "Ro'yxatdan o'tish";
-        }
-      });
+      tab.addEventListener('click', () => setAuthTab(tab.dataset.authTab));
     });
 
     document.getElementById('auth-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const username = document.getElementById('auth-username').value.trim();
       const password = document.getElementById('auth-password').value;
+
+      if (authMode === 'register') {
+        const confirm = document.getElementById('auth-password-confirm')?.value || '';
+        if (password !== confirm) {
+          showToast('Parollar bir-biriga mos emas.', 'error');
+          return;
+        }
+      }
 
       try {
         const endpoint = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
@@ -131,7 +163,36 @@
         setAuthSession(data.token, data.user);
         closeModal('auth-modal');
         e.target.reset();
-        showToast(`Xush kelibsiz, ${data.user.username}!`, 'success');
+        showToast(
+          authMode === 'register'
+            ? `Hisob yaratildi! Xush kelibsiz, ${data.user.username}!`
+            : `Xush kelibsiz, ${data.user.username}!`,
+          'success'
+        );
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    });
+
+    document.getElementById('landing-register-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('landing-reg-username').value.trim();
+      const password = document.getElementById('landing-reg-password').value;
+      const confirm = document.getElementById('landing-reg-confirm').value;
+
+      if (password !== confirm) {
+        showToast('Parollar bir-biriga mos emas.', 'error');
+        return;
+      }
+
+      try {
+        const data = await apiFetch('/api/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({ username, password })
+        });
+        setAuthSession(data.token, data.user);
+        e.target.reset();
+        showToast(`Ro'yxatdan o'tish muvaffaqiyatli! Xush kelibsiz, ${data.user.username}!`, 'success');
       } catch (err) {
         showToast(err.message, 'error');
       }
