@@ -231,6 +231,13 @@
 
     document.getElementById('tab-video')?.addEventListener('click', () => switchStudioMode('video'));
     document.getElementById('tab-photo')?.addEventListener('click', () => switchStudioMode('photo'));
+    document.getElementById('topbar-export-btn')?.addEventListener('click', () => {
+      if (activeStudioMode === 'video') {
+        videoEditor?.exportVideo();
+      } else {
+        photoEditor?.exportImage();
+      }
+    });
 
     // Templates modal
     document.getElementById('open-templates-btn')?.addEventListener('click', async () => {

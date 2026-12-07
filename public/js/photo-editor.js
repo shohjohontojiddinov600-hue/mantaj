@@ -201,7 +201,7 @@
         const preset = PHOTO_PRESETS[btn.dataset.ppreset];
         if (!preset) return;
         this.state.filter = { ...preset };
-        this.el.filterPresets.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+        this.el.filterPresets.querySelectorAll('.preset-tile').forEach((c) => c.classList.remove('active'));
         btn.classList.add('active');
         this.syncFilterInputs();
         this.render();
@@ -209,7 +209,7 @@
 
       this.el.filterReset.addEventListener('click', () => {
         this.state.filter = { ...PHOTO_PRESETS.normal };
-        this.el.filterPresets.querySelectorAll('.chip').forEach((c) => {
+        this.el.filterPresets.querySelectorAll('.preset-tile').forEach((c) => {
           c.classList.toggle('active', c.dataset.ppreset === 'normal');
         });
         this.syncFilterInputs();

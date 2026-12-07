@@ -8,10 +8,18 @@
 
   const FILTER_PRESETS = {
     normal: { brightness: 100, contrast: 100, saturate: 100, sepia: 0, grayscale: 0 },
-    bw: { brightness: 105, contrast: 115, saturate: 0, sepia: 0, grayscale: 100 },
-    sepia: { brightness: 102, contrast: 105, saturate: 95, sepia: 85, grayscale: 0 },
+    cinema: { brightness: 96, contrast: 122, saturate: 112, sepia: 12, grayscale: 0 },
+    vivid: { brightness: 106, contrast: 115, saturate: 145, sepia: 0, grayscale: 0 },
     retro: { brightness: 95, contrast: 118, saturate: 82, sepia: 38, grayscale: 0 },
-    vivid: { brightness: 106, contrast: 114, saturate: 145, sepia: 0, grayscale: 0 }
+    sepia: { brightness: 102, contrast: 105, saturate: 95, sepia: 85, grayscale: 0 },
+    bw: { brightness: 105, contrast: 118, saturate: 0, sepia: 0, grayscale: 100 }
+  };
+
+  const TEXT_STYLES = {
+    classic: { color: '#ffffff', bgEnabled: true, bgColor: 'rgba(10, 12, 18, 0.72)', stroke: false, glow: false },
+    subtitle: { color: '#fde047', bgEnabled: false, bgColor: 'rgba(0,0,0,0)', stroke: true, glow: false },
+    neon: { color: '#67e8f9', bgEnabled: false, bgColor: 'rgba(0,0,0,0)', stroke: false, glow: true },
+    clean: { color: '#ffffff', bgEnabled: false, bgColor: 'rgba(0,0,0,0)', stroke: true, glow: false }
   };
 
   class VideoEditor {
@@ -42,6 +50,7 @@
       this.isExporting = false;
       this.rafId = null;
       this.isDraggingText = false;
+      this.pxPerSec = 55;
 
       this.state = {
         aspectRatio: '16:9',
@@ -50,13 +59,17 @@
         muteOrig: false,
         origVol: 100,
         musicVol: 75,
+        transition: 'none', // 'none' | 'fade' | 'flash' | 'zoom'
         filter: { ...FILTER_PRESETS.normal },
         textOverlay: {
           text: '',
+          style: 'classic',
           fontSize: 48,
           color: '#ffffff',
           bgEnabled: true,
-          bgColor: 'rgba(15, 23, 42, 0.65)',
+          bgColor: 'rgba(10, 12, 18, 0.72)',
+          stroke: false,
+          glow: false,
           xPct: 50,
           yPct: 82
         }
@@ -65,11 +78,14 @@
       this.bindElements();
       this.bindEvents();
       this.syncInputsFromState();
+      this.renderTimeline();
       this.renderFrame();
     }
 
     bindElements() {
       this.el = {
+        railBtns: document.querySelectorAll('[data-vtool]'),
+        drawerPanes: document.querySelectorAll('[data-vpane]'),
         videoInput: document.getElementById('video-file-input'),
         audioInput: document.getElementById('audio-file-input'),
         audioLabel: document.getElementById('audio-file-label'),
@@ -82,6 +98,12 @@
         trimEndRange: document.getElementById('trim-end-range'),
         trimEndNum: document.getElementById('trim-end-num'),
         trimEndVal: document.getElementById('trim-end-val'),
+        speedPresets: document.getElementById('clip-speed-presets'),
+        speedVal: document.getElementById('clip-speed-val'),
+        scaleRange: document.getElementById('clip-scale-range'),
+        scaleVal: document.getElementById('clip-scale-val'),
+        dupBtn: document.getElementById('clip-dup-btn'),
+        delBtn: document.getElementById('clip-del-btn'),
         muteOrig: document.getElementById('video-mute-orig'),
         origVol: document.getElementById('video-orig-vol'),
         origVolVal: document.getElementById('orig-vol-val'),
@@ -92,12 +114,13 @@
         playBtn: document.getElementById('video-play-btn'),
         stopBtn: document.getElementById('video-stop-btn'),
         timeReadout: document.getElementById('video-time-readout'),
-        seekBar: document.getElementById('video-seek-bar'),
         exportFormat: document.getElementById('video-export-format'),
         exportBtn: document.getElementById('video-export-btn'),
         exportProgress: document.getElementById('video-export-progress'),
+        stageProgress: document.getElementById('video-stage-progress'),
         filterReset: document.getElementById('video-filter-reset'),
         filterPresets: document.getElementById('video-filter-presets'),
+        transPresets: document.getElementById('video-transition-presets'),
         fBright: document.getElementById('vf-bright'),
         fBrightVal: document.getElementById('vf-bright-val'),
         fContrast: document.getElementById('vf-contrast'),
@@ -109,15 +132,37 @@
         fGray: document.getElementById('vf-gray'),
         fGrayVal: document.getElementById('vf-gray-val'),
         tInput: document.getElementById('vtext-input'),
+        tStylePresets: document.getElementById('vtext-style-presets'),
         tSize: document.getElementById('vtext-size'),
         tColor: document.getElementById('vtext-color'),
         tX: document.getElementById('vtext-x'),
         tY: document.getElementById('vtext-y'),
-        tBgToggle: document.getElementById('vtext-bg-toggle')
+        tBgToggle: document.getElementById('vtext-bg-toggle'),
+        tlSplitBtn: document.getElementById('tl-split-btn'),
+        tlLeftBtn: document.getElementById('tl-left-btn'),
+        tlRightBtn: document.getElementById('tl-right-btn'),
+        tlDelBtn: document.getElementById('tl-del-btn'),
+        tlZoomRange: document.getElementById('tl-zoom-range'),
+        tlScroll: document.getElementById('timeline-scroll'),
+        tlWrap: document.getElementById('timeline-canvas-wrap'),
+        tlRuler: document.getElementById('timeline-ruler'),
+        tlVideoLane: document.getElementById('tl-video-lane'),
+        tlTextLane: document.getElementById('tl-text-lane'),
+        tlAudioLane: document.getElementById('tl-audio-lane'),
+        tlPlayhead: document.getElementById('tl-playhead')
       };
     }
 
     bindEvents() {
+      // CapCut left rail drawer switcher
+      this.el.railBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.vtool;
+          this.el.railBtns.forEach((b) => b.classList.toggle('active', b.dataset.vtool === target));
+          this.el.drawerPanes.forEach((p) => p.classList.toggle('hidden', p.dataset.vpane !== target));
+        });
+      });
+
       this.el.videoInput.addEventListener('change', (e) => this.handleVideoFiles(e.target.files));
       this.el.audioInput.addEventListener('change', (e) => this.handleAudioFile(e.target.files[0]));
       this.el.clearAudioBtn.addEventListener('click', () => this.clearAudio());
@@ -140,6 +185,63 @@
       this.el.trimEndRange.addEventListener('input', (e) => onTrimEndChange(e.target.value));
       this.el.trimEndNum.addEventListener('change', (e) => onTrimEndChange(e.target.value));
 
+      // Speed presets
+      this.el.speedPresets?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-speed]');
+        const clip = this.clips[this.activeClipIndex];
+        if (!btn || !clip) return;
+        clip.speed = Number(btn.dataset.speed) || 1;
+        this.videoEl.playbackRate = clip.speed;
+        this.syncInspectorControls();
+        this.renderClipList();
+        this.renderTimeline();
+        this.updateTimelineReadout();
+      });
+
+      // Scale / Zoom per clip
+      this.el.scaleRange?.addEventListener('input', () => {
+        const clip = this.clips[this.activeClipIndex];
+        if (!clip) return;
+        clip.scale = Number(this.el.scaleRange.value) || 100;
+        this.el.scaleVal.textContent = `${clip.scale}%`;
+        this.renderFrame();
+      });
+
+      this.el.dupBtn?.addEventListener('click', () => this.duplicateActiveClip());
+      this.el.delBtn?.addEventListener('click', () => this.deleteClip(this.activeClipIndex));
+
+      // Timeline toolbar actions
+      this.el.tlSplitBtn?.addEventListener('click', () => this.splitAtPlayhead());
+      this.el.tlLeftBtn?.addEventListener('click', () => this.moveClip(this.activeClipIndex, -1));
+      this.el.tlRightBtn?.addEventListener('click', () => this.moveClip(this.activeClipIndex, 1));
+      this.el.tlDelBtn?.addEventListener('click', () => this.deleteClip(this.activeClipIndex));
+      this.el.tlZoomRange?.addEventListener('input', () => {
+        this.pxPerSec = Number(this.el.tlZoomRange.value) || 55;
+        this.renderTimeline();
+        this.updatePlayheadPosition();
+      });
+
+      // Timeline ruler scrub
+      let isScrubbing = false;
+      const scrubAtClientX = (clientX) => {
+        const rect = this.el.tlWrap.getBoundingClientRect();
+        const x = Math.max(0, clientX - rect.left);
+        const sec = x / this.pxPerSec;
+        this.seekGlobal(sec);
+      };
+      this.el.tlRuler?.addEventListener('pointerdown', (e) => {
+        isScrubbing = true;
+        this.el.tlRuler.setPointerCapture(e.pointerId);
+        scrubAtClientX(e.clientX);
+      });
+      this.el.tlRuler?.addEventListener('pointermove', (e) => {
+        if (isScrubbing) scrubAtClientX(e.clientX);
+      });
+      this.el.tlRuler?.addEventListener('pointerup', () => {
+        isScrubbing = false;
+      });
+
+      // Audio controls
       this.el.muteOrig.addEventListener('change', () => {
         this.state.muteOrig = this.el.muteOrig.checked;
         this.updateAudioGains();
@@ -163,9 +265,17 @@
         }
       });
       this.el.stopBtn.addEventListener('click', () => this.stop());
-      this.el.seekBar.addEventListener('input', () => this.seekGlobal(parseFloat(this.el.seekBar.value)));
-
       this.el.exportBtn.addEventListener('click', () => this.exportVideo());
+
+      // Transitions
+      this.el.transPresets?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-vtrans]');
+        if (!btn) return;
+        this.state.transition = btn.dataset.vtrans;
+        this.el.transPresets.querySelectorAll('.preset-tile').forEach((c) => c.classList.remove('active'));
+        btn.classList.add('active');
+        this.renderFrame();
+      });
 
       // Filter presets & sliders
       this.el.filterPresets.addEventListener('click', (e) => {
@@ -174,7 +284,7 @@
         const preset = FILTER_PRESETS[btn.dataset.vpreset];
         if (!preset) return;
         this.state.filter = { ...preset };
-        this.el.filterPresets.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+        this.el.filterPresets.querySelectorAll('.preset-tile').forEach((c) => c.classList.remove('active'));
         btn.classList.add('active');
         this.syncFilterInputs();
         this.renderFrame();
@@ -182,7 +292,7 @@
 
       this.el.filterReset.addEventListener('click', () => {
         this.state.filter = { ...FILTER_PRESETS.normal };
-        this.el.filterPresets.querySelectorAll('.chip').forEach((c) => {
+        this.el.filterPresets.querySelectorAll('.preset-tile').forEach((c) => {
           c.classList.toggle('active', c.dataset.vpreset === 'normal');
         });
         this.syncFilterInputs();
@@ -202,9 +312,30 @@
       bindFilterSlider(this.el.fSepia, 'sepia', this.el.fSepiaVal);
       bindFilterSlider(this.el.fGray, 'grayscale', this.el.fGrayVal);
 
-      // Text overlay controls
+      // Text overlay & style presets
+      this.el.tStylePresets?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-tstyle]');
+        if (!btn) return;
+        const key = btn.dataset.tstyle;
+        const styleObj = TEXT_STYLES[key];
+        if (!styleObj) return;
+        this.state.textOverlay.style = key;
+        this.state.textOverlay.color = styleObj.color;
+        this.state.textOverlay.bgEnabled = styleObj.bgEnabled;
+        this.state.textOverlay.bgColor = styleObj.bgColor;
+        this.state.textOverlay.stroke = styleObj.stroke;
+        this.state.textOverlay.glow = styleObj.glow;
+
+        this.el.tStylePresets.querySelectorAll('.preset-tile').forEach((t) => t.classList.remove('active'));
+        btn.classList.add('active');
+        this.el.tColor.value = styleObj.color;
+        this.el.tBgToggle.checked = styleObj.bgEnabled;
+        this.renderFrame();
+      });
+
       this.el.tInput.addEventListener('input', () => {
         this.state.textOverlay.text = this.el.tInput.value;
+        this.renderTimeline();
         this.renderFrame();
       });
       this.el.tSize.addEventListener('input', () => {
@@ -302,7 +433,9 @@
           url,
           duration: duration || 5,
           startTime: 0,
-          endTime: duration || 5
+          endTime: duration || 5,
+          speed: 1,
+          scale: 100
         });
       }
 
@@ -310,10 +443,11 @@
         await this.selectClip(0);
       } else {
         this.renderClipList();
+        this.renderTimeline();
         this.updateTimelineReadout();
       }
       this.el.videoInput.value = '';
-      window.MontajApp?.showToast(`${files.length} ta video brauzer xotirasiga yuklandi.`, 'success');
+      window.MontajApp?.showToast(`${files.length} ta video timeline'ga qo'shildi.`, 'success');
     }
 
     probeVideoDuration(url) {
@@ -338,7 +472,8 @@
       this.el.audioLabel.textContent = file.name;
       this.el.clearAudioBtn.classList.remove('hidden');
       this.updateAudioGains();
-      window.MontajApp?.showToast('Fon musiqasi ulandi.', 'success');
+      this.renderTimeline();
+      window.MontajApp?.showToast('Audio trek timeline’ga qo‘shildi.', 'success');
     }
 
     clearAudio() {
@@ -350,6 +485,7 @@
       this.el.audioLabel.textContent = 'Tanlanmagan';
       this.el.clearAudioBtn.classList.add('hidden');
       this.updateAudioGains();
+      this.renderTimeline();
     }
 
     async selectClip(index) {
@@ -357,8 +493,9 @@
       this.activeClipIndex = index;
       const clip = this.clips[index];
       await this.loadClipIntoPlayer(clip, clip.startTime);
-      this.syncTrimControls();
+      this.syncInspectorControls();
       this.renderClipList();
+      this.renderTimeline();
       this.updateTimelineReadout();
     }
 
@@ -370,9 +507,11 @@
           resolve();
         };
 
+        this.videoEl.playbackRate = clip.speed || 1;
         if (this.videoEl.src !== clip.url) {
           this.videoEl.src = clip.url;
           this.videoEl.onloadeddata = () => {
+            this.videoEl.playbackRate = clip.speed || 1;
             this.videoEl.addEventListener('seeked', onSeeked);
             this.videoEl.currentTime = Math.min(seekTo, clip.duration);
           };
@@ -381,6 +520,79 @@
           this.videoEl.currentTime = Math.min(seekTo, clip.duration);
         }
       });
+    }
+
+    getClipPlayDuration(clip) {
+      return Math.max(0.1, (clip.endTime - clip.startTime) / (clip.speed || 1));
+    }
+
+    splitAtPlayhead() {
+      const clip = this.clips[this.activeClipIndex];
+      if (!clip) {
+        window.MontajApp?.showToast('Bo‘lish uchun klip tanlang.', 'info');
+        return;
+      }
+      const splitPoint = Number((this.videoEl.currentTime || 0).toFixed(2));
+      if (splitPoint <= clip.startTime + 0.25 || splitPoint >= clip.endTime - 0.25) {
+        window.MontajApp?.showToast('Playhead klip o‘rtasida turishi kerak (chekkadan kamida 0.3s).', 'info');
+        return;
+      }
+
+      const rightClip = {
+        ...clip,
+        id: `${Date.now()}-${Math.random().toString(16).slice(2, 7)}`,
+        startTime: splitPoint
+      };
+      clip.endTime = splitPoint;
+
+      this.clips.splice(this.activeClipIndex + 1, 0, rightClip);
+      this.syncInspectorControls();
+      this.renderClipList();
+      this.renderTimeline();
+      this.updateTimelineReadout();
+      window.MontajApp?.showToast(`Klip ${splitPoint.toFixed(1)}s nuqtasidan ikkiga bo‘lindi!`, 'success');
+    }
+
+    duplicateActiveClip() {
+      const clip = this.clips[this.activeClipIndex];
+      if (!clip) return;
+      const copy = {
+        ...clip,
+        id: `${Date.now()}-${Math.random().toString(16).slice(2, 7)}`
+      };
+      this.clips.splice(this.activeClipIndex + 1, 0, copy);
+      this.selectClip(this.activeClipIndex + 1);
+      window.MontajApp?.showToast('Klip nusxalandi.', 'success');
+    }
+
+    moveClip(idx, delta) {
+      const target = idx + delta;
+      if (idx < 0 || target < 0 || target >= this.clips.length) return;
+      [this.clips[idx], this.clips[target]] = [this.clips[target], this.clips[idx]];
+      this.activeClipIndex = target;
+      this.renderClipList();
+      this.renderTimeline();
+      this.updateTimelineReadout();
+    }
+
+    deleteClip(idx) {
+      if (idx < 0 || idx >= this.clips.length) return;
+      const removed = this.clips.splice(idx, 1)[0];
+      const stillUsed = this.clips.some((c) => c.url === removed.url);
+      if (!stillUsed) URL.revokeObjectURL(removed.url);
+
+      if (!this.clips.length) {
+        this.stop();
+        this.activeClipIndex = -1;
+        this.videoEl.removeAttribute('src');
+        this.renderFrame();
+      } else {
+        this.selectClip(Math.min(idx, this.clips.length - 1));
+      }
+      this.renderClipList();
+      this.renderTimeline();
+      this.syncInspectorControls();
+      this.updateTimelineReadout();
     }
 
     renderClipList() {
@@ -393,69 +605,112 @@
       this.clips.forEach((clip, idx) => {
         const item = document.createElement('div');
         item.className = `clip-item ${idx === this.activeClipIndex ? 'active' : ''}`;
-        const len = Math.max(0.1, clip.endTime - clip.startTime).toFixed(1);
+        const len = this.getClipPlayDuration(clip).toFixed(1);
         item.innerHTML = `
           <div class="clip-info">
             <div class="clip-name">${idx + 1}. ${this.escapeHtml(clip.name)}</div>
-            <div class="clip-sub">${clip.startTime.toFixed(1)}s – ${clip.endTime.toFixed(1)}s (${len}s)</div>
+            <div class="clip-sub">${len}s • ${clip.speed || 1}x • ${clip.scale || 100}%</div>
           </div>
           <div class="clip-actions">
-            <button type="button" class="btn btn-ghost btn-sm" data-act="up" title="Yuqoriga">↑</button>
-            <button type="button" class="btn btn-ghost btn-sm" data-act="down" title="Pastga">↓</button>
             <button type="button" class="btn btn-danger btn-sm" data-act="del" title="O'chirish">×</button>
           </div>
         `;
         item.addEventListener('click', (e) => {
-          const btn = e.target.closest('[data-act]');
-          if (!btn) {
-            this.selectClip(idx);
+          if (e.target.closest('[data-act="del"]')) {
+            e.stopPropagation();
+            this.deleteClip(idx);
             return;
           }
-          e.stopPropagation();
-          const act = btn.dataset.act;
-          if (act === 'up' && idx > 0) {
-            [this.clips[idx - 1], this.clips[idx]] = [this.clips[idx], this.clips[idx - 1]];
-            if (this.activeClipIndex === idx) this.activeClipIndex = idx - 1;
-            else if (this.activeClipIndex === idx - 1) this.activeClipIndex = idx;
-            this.renderClipList();
-          } else if (act === 'down' && idx < this.clips.length - 1) {
-            [this.clips[idx + 1], this.clips[idx]] = [this.clips[idx], this.clips[idx + 1]];
-            if (this.activeClipIndex === idx) this.activeClipIndex = idx + 1;
-            else if (this.activeClipIndex === idx + 1) this.activeClipIndex = idx;
-            this.renderClipList();
-          } else if (act === 'del') {
-            URL.revokeObjectURL(clip.url);
-            this.clips.splice(idx, 1);
-            if (!this.clips.length) {
-              this.stop();
-              this.activeClipIndex = -1;
-              this.videoEl.removeAttribute('src');
-              this.renderFrame();
-            } else {
-              this.selectClip(Math.min(idx, this.clips.length - 1));
-            }
-            this.renderClipList();
-            this.syncTrimControls();
-            this.updateTimelineReadout();
-          }
+          this.selectClip(idx);
         });
         this.el.clipList.appendChild(item);
       });
     }
 
-    syncTrimControls() {
+    renderTimeline() {
+      const total = Math.max(8, this.getTotalDuration());
+      const pxPerSec = this.pxPerSec;
+      const totalPx = Math.ceil(total * pxPerSec) + 120;
+      this.el.tlWrap.style.width = `${totalPx}px`;
+
+      // Ruler ticks
+      this.el.tlRuler.innerHTML = '';
+      const stepSec = pxPerSec < 40 ? 2 : 1;
+      for (let s = 0; s <= Math.ceil(total) + 2; s += stepSec) {
+        const tick = document.createElement('div');
+        tick.className = 'ruler-tick';
+        tick.style.left = `${s * pxPerSec}px`;
+        tick.textContent = `${s}s`;
+        this.el.tlRuler.appendChild(tick);
+      }
+
+      // Video Lane
+      this.el.tlVideoLane.innerHTML = '';
+      let cursorSec = 0;
+      this.clips.forEach((clip, idx) => {
+        const playDur = this.getClipPlayDuration(clip);
+        const block = document.createElement('div');
+        block.className = `tl-clip ${idx === this.activeClipIndex ? 'active' : ''}`;
+        block.style.left = `${cursorSec * pxPerSec}px`;
+        block.style.width = `${Math.max(26, playDur * pxPerSec - 2)}px`;
+        block.innerHTML = `
+          <div class="tl-clip-title">${this.escapeHtml(clip.name)}</div>
+          <div class="tl-clip-meta">${playDur.toFixed(1)}s (${clip.speed || 1}x)</div>
+        `;
+        block.addEventListener('click', () => this.selectClip(idx));
+        this.el.tlVideoLane.appendChild(block);
+        cursorSec += playDur;
+      });
+
+      // Text Lane
+      this.el.tlTextLane.innerHTML = '';
+      const txt = (this.state.textOverlay.text || '').trim();
+      const seqDur = this.getTotalDuration();
+      if (txt) {
+        const tb = document.createElement('div');
+        tb.className = 'tl-text-block';
+        tb.style.left = '0px';
+        tb.style.width = `${Math.max(120, (seqDur || 4) * pxPerSec)}px`;
+        tb.textContent = `T  ${txt}`;
+        this.el.tlTextLane.appendChild(tb);
+      }
+
+      // Audio Lane
+      this.el.tlAudioLane.innerHTML = '';
+      if (this.musicUrl) {
+        const ab = document.createElement('div');
+        ab.className = 'tl-audio-block';
+        ab.style.left = '0px';
+        ab.style.width = `${Math.max(140, (seqDur || 6) * pxPerSec)}px`;
+        ab.textContent = `♪  ${this.musicName}`;
+        this.el.tlAudioLane.appendChild(ab);
+      }
+
+      this.updatePlayheadPosition();
+    }
+
+    updatePlayheadPosition() {
+      const current = this.getCurrentGlobalTime();
+      this.el.tlPlayhead.style.left = `${current * this.pxPerSec}px`;
+    }
+
+    syncInspectorControls() {
       const clip = this.clips[this.activeClipIndex];
+      const hasClip = Boolean(clip);
+
+      this.el.trimStartRange.disabled = !hasClip;
+      this.el.trimEndRange.disabled = !hasClip;
+      this.el.tlSplitBtn.disabled = !hasClip;
+      this.el.tlLeftBtn.disabled = !hasClip || this.activeClipIndex === 0;
+      this.el.tlRightBtn.disabled = !hasClip || this.activeClipIndex >= this.clips.length - 1;
+      this.el.tlDelBtn.disabled = !hasClip;
+
       if (!clip) {
-        this.el.trimLabel.textContent = 'Klip tanlanmagan';
-        this.el.trimStartRange.disabled = true;
-        this.el.trimEndRange.disabled = true;
+        this.el.trimLabel.textContent = 'Tanlanmagan';
         return;
       }
 
-      this.el.trimStartRange.disabled = false;
-      this.el.trimEndRange.disabled = false;
-      this.el.trimLabel.textContent = clip.name.slice(0, 18);
-
+      this.el.trimLabel.textContent = clip.name.slice(0, 16);
       this.el.trimStartRange.max = clip.duration;
       this.el.trimEndRange.max = clip.duration;
       this.el.trimStartRange.value = clip.startTime;
@@ -465,6 +720,16 @@
       this.el.trimEndRange.value = clip.endTime;
       this.el.trimEndNum.value = clip.endTime;
       this.el.trimEndVal.textContent = `${clip.endTime.toFixed(1)}s`;
+
+      const spd = clip.speed || 1;
+      this.el.speedVal.textContent = `${spd}x`;
+      this.el.speedPresets?.querySelectorAll('[data-speed]').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.speed) === spd);
+      });
+
+      const scl = clip.scale || 100;
+      this.el.scaleRange.value = scl;
+      this.el.scaleVal.textContent = `${scl}%`;
     }
 
     updateActiveTrim(which, rawVal) {
@@ -479,23 +744,24 @@
       } else {
         clip.endTime = Math.min(clip.duration, Math.max(rawVal, clip.startTime + 0.2));
       }
-      this.syncTrimControls();
+      this.syncInspectorControls();
       this.renderClipList();
+      this.renderTimeline();
       this.updateTimelineReadout();
     }
 
     getTotalDuration() {
-      return this.clips.reduce((acc, c) => acc + Math.max(0.1, c.endTime - c.startTime), 0);
+      return this.clips.reduce((acc, c) => acc + this.getClipPlayDuration(c), 0);
     }
 
     getCurrentGlobalTime() {
       if (this.activeClipIndex < 0 || !this.clips.length) return 0;
       let elapsed = 0;
       for (let i = 0; i < this.activeClipIndex; i++) {
-        elapsed += Math.max(0.1, this.clips[i].endTime - this.clips[i].startTime);
+        elapsed += this.getClipPlayDuration(this.clips[i]);
       }
       const cur = this.clips[this.activeClipIndex];
-      const local = Math.max(0, (this.videoEl.currentTime || cur.startTime) - cur.startTime);
+      const local = Math.max(0, (this.videoEl.currentTime || cur.startTime) - cur.startTime) / (cur.speed || 1);
       return elapsed + local;
     }
 
@@ -503,8 +769,7 @@
       const total = this.getTotalDuration();
       const current = Math.min(total, this.getCurrentGlobalTime());
       this.el.timeReadout.textContent = `${this.formatTime(current)} / ${this.formatTime(total)}`;
-      this.el.seekBar.max = total || 100;
-      this.el.seekBar.value = total ? current : 0;
+      this.updatePlayheadPosition();
     }
 
     async seekGlobal(targetSec) {
@@ -512,13 +777,15 @@
       let acc = 0;
       for (let i = 0; i < this.clips.length; i++) {
         const clip = this.clips[i];
-        const segLen = Math.max(0.1, clip.endTime - clip.startTime);
+        const segLen = this.getClipPlayDuration(clip);
         if (targetSec <= acc + segLen || i === this.clips.length - 1) {
-          const offset = Math.max(0, Math.min(segLen, targetSec - acc));
+          const offsetPlay = Math.max(0, Math.min(segLen, targetSec - acc));
+          const sourceOffset = offsetPlay * (clip.speed || 1);
           this.activeClipIndex = i;
-          await this.loadClipIntoPlayer(clip, clip.startTime + offset);
-          this.syncTrimControls();
+          await this.loadClipIntoPlayer(clip, clip.startTime + sourceOffset);
+          this.syncInspectorControls();
           this.renderClipList();
+          this.renderTimeline();
           this.updateTimelineReadout();
           break;
         }
@@ -536,8 +803,9 @@
       if (fromStart || this.activeClipIndex < 0) {
         this.activeClipIndex = 0;
         await this.loadClipIntoPlayer(this.clips[0], this.clips[0].startTime);
-        this.syncTrimControls();
+        this.syncInspectorControls();
         this.renderClipList();
+        this.renderTimeline();
       } else {
         const cur = this.clips[this.activeClipIndex];
         if (this.videoEl.currentTime < cur.startTime || this.videoEl.currentTime >= cur.endTime - 0.05) {
@@ -546,13 +814,19 @@
       }
 
       this.isPlaying = true;
-      this.el.playBtn.textContent = 'Pauza';
+      this.el.playBtn.innerHTML = `
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="6" y="4" width="4" height="16"></rect>
+          <rect x="14" y="4" width="4" height="16"></rect>
+        </svg>
+      `;
 
       if (this.musicUrl) {
         this.audioEl.currentTime = Math.min(this.getCurrentGlobalTime(), this.audioEl.duration || 0);
         this.audioEl.play().catch(() => {});
       }
 
+      this.videoEl.playbackRate = this.clips[this.activeClipIndex]?.speed || 1;
       await this.videoEl.play().catch(() => {});
 
       const step = async () => {
@@ -573,9 +847,11 @@
             const nextClip = this.clips[this.activeClipIndex];
             this.videoEl.pause();
             await this.loadClipIntoPlayer(nextClip, nextClip.startTime);
-            this.syncTrimControls();
+            this.syncInspectorControls();
             this.renderClipList();
+            this.renderTimeline();
             if (this.isPlaying) {
+              this.videoEl.playbackRate = nextClip.speed || 1;
               await this.videoEl.play().catch(() => {});
             }
           } else {
@@ -588,7 +864,9 @@
         if (this.isExporting) {
           const total = this.getTotalDuration() || 1;
           const pct = Math.min(100, (this.getCurrentGlobalTime() / total) * 100);
-          this.el.exportProgress.style.width = `${pct.toFixed(1)}%`;
+          const w = `${pct.toFixed(1)}%`;
+          if (this.el.exportProgress) this.el.exportProgress.style.width = w;
+          if (this.el.stageProgress) this.el.stageProgress.style.width = w;
         }
 
         this.rafId = requestAnimationFrame(step);
@@ -603,10 +881,9 @@
       this.videoEl.pause();
       this.audioEl.pause();
       this.el.playBtn.innerHTML = `
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-          <polygon points="5 3 19 12 5 21 5 3"></polygon>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="6 4 20 12 6 20 6 4"></polygon>
         </svg>
-        Ijro etish (Birlashtirilgan)
       `;
     }
 
@@ -620,35 +897,61 @@
     }
 
     renderFrame() {
-      const { width, height, filter, textOverlay } = this.state;
+      const { width, height, filter, textOverlay, transition } = this.state;
       const ctx = this.ctx;
+      const clip = this.clips[this.activeClipIndex];
+
       ctx.save();
       ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = '#020617';
+      ctx.fillStyle = '#050608';
       ctx.fillRect(0, 0, width, height);
 
       ctx.filter = `brightness(${filter.brightness}%) contrast(${filter.contrast}%) saturate(${filter.saturate}%) sepia(${filter.sepia}%) grayscale(${filter.grayscale}%)`;
 
-      if (this.videoEl.readyState >= 2 && this.videoEl.videoWidth > 0) {
+      if (this.videoEl.readyState >= 2 && this.videoEl.videoWidth > 0 && clip) {
         const vw = this.videoEl.videoWidth;
         const vh = this.videoEl.videoHeight;
-        const scale = Math.min(width / vw, height / vh);
-        const dw = vw * scale;
-        const dh = vh * scale;
+        const clipElapsed = Math.max(0, this.videoEl.currentTime - clip.startTime);
+        const transDur = 0.4;
+        const tNorm = Math.min(1, clipElapsed / transDur);
+
+        let extraScale = (clip.scale || 100) / 100;
+        let alpha = 1;
+        if (transition === 'fade' && clipElapsed < transDur) {
+          alpha = tNorm;
+        } else if (transition === 'zoom' && clipElapsed < transDur) {
+          extraScale *= 1 + (1 - tNorm) * 0.14;
+        }
+
+        ctx.globalAlpha = alpha;
+        const baseScale = Math.min(width / vw, height / vh) * extraScale;
+        const dw = vw * baseScale;
+        const dh = vh * baseScale;
         const dx = (width - dw) / 2;
         const dy = (height - dh) / 2;
         ctx.drawImage(this.videoEl, dx, dy, dw, dh);
+
+        if (transition === 'flash' && clipElapsed < 0.25) {
+          ctx.filter = 'none';
+          ctx.globalAlpha = (1 - clipElapsed / 0.25) * 0.85;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, width, height);
+        }
       } else {
         ctx.filter = 'none';
-        ctx.fillStyle = '#1e293b';
+        ctx.fillStyle = '#14151a';
         ctx.fillRect(24, 24, width - 48, height - 48);
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = '600 28px sans-serif';
+        ctx.strokeStyle = '#2b2e3a';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(24, 24, width - 48, height - 48);
+        ctx.fillStyle = '#00c4ff';
+        ctx.font = '700 28px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('Video Montaj Kanvasi', width / 2, height / 2 - 18);
+        ctx.fillText('Montaj Pro Studio', width / 2, height / 2 - 18);
+        ctx.fillStyle = '#9ca3af';
         ctx.font = '400 18px sans-serif';
-        ctx.fillText('Chap paneldan .mp4 yoki .webm video yuklang', width / 2, height / 2 + 20);
+        ctx.fillText('Chapdan + Video qo‘shish tugmasini bosing', width / 2, height / 2 + 20);
       }
       ctx.restore();
 
@@ -657,7 +960,8 @@
       if (text) {
         ctx.save();
         const fontSize = Math.round((textOverlay.fontSize || 48) * (width / 1280));
-        ctx.font = `700 ${Math.max(16, fontSize)}px sans-serif`;
+        const pxSize = Math.max(16, fontSize);
+        ctx.font = `700 ${pxSize}px sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
@@ -665,14 +969,24 @@
         const y = (textOverlay.yPct / 100) * height;
         const metrics = ctx.measureText(text);
         const padX = 22;
-        const padY = 14;
+        const padY = 12;
         const boxW = metrics.width + padX * 2;
-        const boxH = Math.max(16, fontSize) + padY * 2;
+        const boxH = pxSize + padY * 2;
 
         if (textOverlay.bgEnabled) {
-          ctx.fillStyle = textOverlay.bgColor || 'rgba(15, 23, 42, 0.65)';
+          ctx.fillStyle = textOverlay.bgColor || 'rgba(10, 12, 18, 0.72)';
           this.roundRect(ctx, x - boxW / 2, y - boxH / 2, boxW, boxH, 10);
           ctx.fill();
+        }
+
+        if (textOverlay.glow) {
+          ctx.shadowColor = '#00c4ff';
+          ctx.shadowBlur = 18;
+        }
+        if (textOverlay.stroke) {
+          ctx.lineWidth = Math.max(4, Math.round(pxSize * 0.14));
+          ctx.strokeStyle = '#000000';
+          ctx.strokeText(text, x, y);
         }
 
         ctx.fillStyle = textOverlay.color || '#ffffff';
@@ -693,7 +1007,7 @@
 
     async exportVideo() {
       if (!this.clips.length) {
-        window.MontajApp?.showToast('Eksport qilish uchun video yuklang.', 'error');
+        window.MontajApp?.showToast('Eksport qilish uchun avval video yuklang.', 'error');
         return;
       }
       if (this.isExporting) return;
@@ -746,14 +1060,16 @@
         this.isExporting = false;
         this.el.exportBtn.disabled = false;
         this.el.exportBtn.textContent = 'Videoni Eksport Qilish';
-        this.el.exportProgress.style.width = '100%';
-        window.MontajApp?.showToast(`Video muvaffaqiyatli yuklab olindi (.${ext})!`, 'success');
+        if (this.el.exportProgress) this.el.exportProgress.style.width = '100%';
+        if (this.el.stageProgress) this.el.stageProgress.style.width = '100%';
+        window.MontajApp?.showToast(`Video muvaffaqiyatli eksport qilindi (.${ext})!`, 'success');
       };
 
       this.isExporting = true;
       this.el.exportBtn.disabled = true;
       this.el.exportBtn.textContent = 'Eksport qilinmoqda...';
-      this.el.exportProgress.style.width = '0%';
+      if (this.el.exportProgress) this.el.exportProgress.style.width = '0%';
+      if (this.el.stageProgress) this.el.stageProgress.style.width = '0%';
 
       recorder.start(250);
       await this.playSequence(true, () => {
@@ -788,6 +1104,7 @@
       this.el.musicVol.value = this.state.musicVol;
       this.el.musicVolVal.textContent = `${this.state.musicVol}%`;
       this.syncFilterInputs();
+      this.syncInspectorControls();
 
       const t = this.state.textOverlay;
       this.el.tInput.value = t.text || '';
@@ -814,16 +1131,18 @@
         const w = cfg.width || dims.width;
         const h = cfg.height || dims.height;
         this.state.textOverlay = {
+          ...this.state.textOverlay,
           text: cfg.textOverlay.text || '',
           fontSize: cfg.textOverlay.fontSize || 48,
           color: cfg.textOverlay.color || '#ffffff',
           bgEnabled: true,
-          bgColor: cfg.textOverlay.bgColor || 'rgba(15, 23, 42, 0.65)',
+          bgColor: cfg.textOverlay.bgColor || 'rgba(10, 12, 18, 0.72)',
           xPct: cfg.textOverlay.x ? Math.round((cfg.textOverlay.x / w) * 100) : 50,
           yPct: cfg.textOverlay.y ? Math.round((cfg.textOverlay.y / h) * 100) : 82
         };
       }
       this.syncInputsFromState();
+      this.renderTimeline();
       this.renderFrame();
     }
 
@@ -835,12 +1154,15 @@
         muteOrig: this.state.muteOrig,
         origVol: this.state.origVol,
         musicVol: this.state.musicVol,
+        transition: this.state.transition,
         filter: { ...this.state.filter },
         textOverlay: { ...this.state.textOverlay },
         clipsMeta: this.clips.map((c) => ({
           name: c.name,
           startTime: c.startTime,
-          endTime: c.endTime
+          endTime: c.endTime,
+          speed: c.speed,
+          scale: c.scale
         })),
         musicName: this.musicName
       };
@@ -855,19 +1177,22 @@
       this.state.muteOrig = Boolean(settings.muteOrig);
       this.state.origVol = settings.origVol ?? 100;
       this.state.musicVol = settings.musicVol ?? 75;
+      this.state.transition = settings.transition || 'none';
       if (settings.filter) this.state.filter = { ...FILTER_PRESETS.normal, ...settings.filter };
       if (settings.textOverlay) this.state.textOverlay = { ...this.state.textOverlay, ...settings.textOverlay };
 
       this.syncInputsFromState();
       this.updateAudioGains();
+      this.renderTimeline();
       this.renderFrame();
     }
 
     formatTime(sec) {
-      const s = Math.max(0, Math.floor(sec));
-      const m = Math.floor(s / 60);
-      const r = s % 60;
-      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+      const safe = Math.max(0, sec);
+      const mins = Math.floor(safe / 60);
+      const secs = Math.floor(safe % 60);
+      const tenths = Math.floor((safe % 1) * 10);
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
     }
 
     escapeHtml(str) {
