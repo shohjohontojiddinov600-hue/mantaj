@@ -1,0 +1,26 @@
+{
+  "name": "montaj-pro",
+  "version": "1.0.0",
+  "description": "Montaj Pro - Universal Brauzer Video va Rasm Montaj Web-Platformasi (100% Client-Side Media Processing)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "init-db": "node database/init.js"
+  },
+  "keywords": [
+    "video-editor",
+    "photo-editor",
+    "collage",
+    "canvas",
+    "client-side",
+    "montaj-pro"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^12.6.2",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2"
+  }
+}
