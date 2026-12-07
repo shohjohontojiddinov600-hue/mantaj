@@ -1,30 +1,30 @@
 :root {
-  --bg-main: #0a0a0c;
-  --bg-panel: #14151a;
-  --bg-surface: #1b1d24;
-  --bg-elevated: #242731;
-  --border: #2b2e3a;
-  --border-bright: #3a3f4f;
-  --text-primary: #f8fafc;
-  --text-secondary: #9ca3af;
+  --bg-main: #ffffff;
+  --bg-panel: #fafafa;
+  --bg-surface: #ffffff;
+  --bg-elevated: #fef2f2;
+  --border: #e5e7eb;
+  --border-bright: #fca5a5;
+  --text-primary: #111827;
+  --text-secondary: #4b5563;
   --text-muted: #6b7280;
-  --accent: #00c4ff;
-  --accent-blue: #3b82f6;
-  --accent-grad: linear-gradient(135deg, #00c4ff 0%, #2563eb 100%);
-  --accent-soft: rgba(0, 196, 255, 0.14);
-  --success: #10b981;
-  --warning: #f59e0b;
-  --danger: #ef4444;
-  --track-video: #1e3a5f;
-  --track-video-border: #00c4ff;
-  --track-text: #4c2d6e;
-  --track-text-border: #c084fc;
-  --track-audio: #134e4a;
-  --track-audio-border: #2dd4bf;
+  --accent: #dc2626;
+  --accent-blue: #b91c1c;
+  --accent-grad: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
+  --accent-soft: rgba(220, 38, 38, 0.1);
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --track-video: #fee2e2;
+  --track-video-border: #dc2626;
+  --track-text: #fce7f3;
+  --track-text-border: #db2777;
+  --track-audio: #fff1f2;
+  --track-audio-border: #e11d48;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
-  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.68);
+  --shadow-lg: 0 12px 32px rgba(17, 24, 39, 0.12);
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
 }
 
@@ -72,11 +72,11 @@ button {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2f3341;
+  background: #d1d5db;
   border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #43495c;
+  background: #9ca3af;
 }
 
 /* Top Bar */
@@ -120,8 +120,8 @@ button {
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--accent-soft);
-  color: #67e8f9;
-  border: 1px solid rgba(0, 196, 255, 0.35);
+  color: #b91c1c;
+  border: 1px solid rgba(220, 38, 38, 0.3);
 }
 
 .nav-actions {
@@ -165,12 +165,12 @@ button {
 
 .btn-cyan {
   background: var(--accent);
-  color: #06131a;
+  color: #ffffff;
   font-weight: 700;
 }
 
 .btn-cyan:hover:not(:disabled) {
-  background: #38d3ff;
+  background: #b91c1c;
 }
 
 .btn-secondary {
@@ -180,7 +180,7 @@ button {
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: #2e3240;
+  background: #fee2e2;
   border-color: var(--border-bright);
 }
 
@@ -190,8 +190,8 @@ button {
 }
 
 .btn-ghost:hover:not(:disabled) {
-  color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.06);
+  color: var(--accent);
+  background: rgba(220, 38, 38, 0.08);
 }
 
 .btn-success {
@@ -200,17 +200,17 @@ button {
 }
 
 .btn-success:hover:not(:disabled) {
-  filter: brightness(1.1);
+  filter: brightness(1.08);
 }
 
 .btn-danger {
-  background: rgba(239, 68, 68, 0.14);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #fca5a5;
+  background: rgba(220, 38, 38, 0.1);
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  color: #b91c1c;
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: rgba(239, 68, 68, 0.25);
+  background: rgba(220, 38, 38, 0.2);
 }
 
 .btn-sm {
@@ -250,7 +250,7 @@ button {
 .mode-tab.active {
   background: var(--bg-elevated);
   color: var(--accent);
-  box-shadow: inset 0 0 0 1px rgba(0, 196, 255, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(220, 38, 38, 0.35);
 }
 
 .mode-tab:not(.active):hover {
@@ -275,9 +275,9 @@ button {
   gap: 8px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border);
-  color: #67e8f9;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
   font-size: 12px;
   font-weight: 600;
   margin-bottom: 18px;
@@ -399,8 +399,8 @@ button {
 
 .tag-blue {
   background: var(--accent-soft);
-  border-color: rgba(0, 196, 255, 0.35);
-  color: #67e8f9;
+  border-color: rgba(220, 38, 38, 0.35);
+  color: #b91c1c;
 }
 
 .template-card h3 {
@@ -450,7 +450,7 @@ button {
 
 /* Left Vertical Tool Rail */
 .tool-rail {
-  background: #101116;
+  background: #fff5f5;
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
@@ -474,8 +474,8 @@ button {
 }
 
 .rail-btn:hover {
-  color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--accent);
+  background: rgba(220, 38, 38, 0.06);
 }
 
 .rail-btn.active {
@@ -539,7 +539,7 @@ button {
 
 /* Center Player / Canvas Stage */
 .stage-area {
-  background: #090a0d;
+  background: #f3f4f6;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -549,7 +549,7 @@ button {
 .stage-toolbar {
   padding: 7px 14px;
   border-bottom: 1px solid var(--border);
-  background: #101116;
+  background: #ffffff;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -578,7 +578,7 @@ button {
   border-radius: 6px;
   box-shadow: var(--shadow-lg);
   border: 1px solid var(--border);
-  background: #000;
+  background: #ffffff;
   overflow: hidden;
 }
 
@@ -608,7 +608,7 @@ button {
 .player-bar {
   height: 40px;
   padding: 0 14px;
-  background: #101116;
+  background: #ffffff;
   border-top: 1px solid var(--border);
   display: flex;
   align-items: center;
@@ -641,7 +641,7 @@ button {
 
 .icon-btn.primary {
   background: var(--accent);
-  color: #04131a;
+  color: #ffffff;
   border-color: transparent;
 }
 
@@ -654,7 +654,7 @@ button {
 /* ==================== BOTTOM MULTI-TRACK TIMELINE ==================== */
 .timeline-dock {
   height: 225px;
-  background: #121318;
+  background: #ffffff;
   border-top: 1px solid var(--border);
   display: flex;
   flex-direction: column;
@@ -665,7 +665,7 @@ button {
   height: 36px;
   padding: 0 12px;
   border-bottom: 1px solid var(--border);
-  background: #16181f;
+  background: #fff5f5;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -713,7 +713,7 @@ button {
 .track-headers {
   width: 96px;
   flex-shrink: 0;
-  background: #14151b;
+  background: #fafafa;
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
@@ -732,7 +732,7 @@ button {
 .track-header-cell {
   height: 48px;
   padding: 0 8px;
-  border-bottom: 1px solid rgba(43, 46, 58, 0.55);
+  border-bottom: 1px solid #e5e7eb;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -750,7 +750,7 @@ button {
   overflow-x: auto;
   overflow-y: hidden;
   position: relative;
-  background: #0e0f14;
+  background: #f9fafb;
 }
 
 .timeline-canvas-wrap {
@@ -762,7 +762,7 @@ button {
 .timeline-ruler {
   height: 24px;
   border-bottom: 1px solid var(--border);
-  background: #16181f;
+  background: #ffffff;
   position: relative;
   cursor: pointer;
 }
@@ -771,7 +771,7 @@ button {
   position: absolute;
   top: 0;
   bottom: 0;
-  border-left: 1px solid #353947;
+  border-left: 1px solid #d1d5db;
   padding-left: 4px;
   font-size: 10px;
   color: var(--text-muted);
@@ -782,7 +782,7 @@ button {
 .track-lane {
   height: 48px;
   position: relative;
-  border-bottom: 1px solid rgba(43, 46, 58, 0.55);
+  border-bottom: 1px solid #e5e7eb;
   display: flex;
   align-items: center;
   padding: 5px 0;
@@ -799,7 +799,7 @@ button {
   bottom: 5px;
   border-radius: 6px;
   background: var(--track-video);
-  border: 1.5px solid rgba(0, 196, 255, 0.45);
+  border: 1.5px solid rgba(220, 38, 38, 0.45);
   padding: 0 8px;
   display: flex;
   flex-direction: column;
@@ -810,14 +810,14 @@ button {
 }
 
 .tl-clip.active {
-  border-color: #ffffff;
-  box-shadow: 0 0 0 2px rgba(0, 196, 255, 0.45);
+  border-color: #b91c1c;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.35);
 }
 
 .tl-clip-title {
   font-size: 11px;
   font-weight: 600;
-  color: #e0f2fe;
+  color: #991b1b;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -825,7 +825,7 @@ button {
 
 .tl-clip-meta {
   font-size: 10px;
-  color: #7dd3fc;
+  color: #dc2626;
 }
 
 .tl-text-block {
@@ -840,7 +840,7 @@ button {
   align-items: center;
   font-size: 11px;
   font-weight: 600;
-  color: #f3e8ff;
+  color: #831843;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -859,12 +859,12 @@ button {
   gap: 8px;
   font-size: 11px;
   font-weight: 600;
-  color: #ccfbf1;
+  color: #881337;
   overflow: hidden;
   background-image: repeating-linear-gradient(
     90deg,
-    rgba(45, 212, 191, 0.22) 0px,
-    rgba(45, 212, 191, 0.22) 2px,
+    rgba(225, 29, 72, 0.16) 0px,
+    rgba(225, 29, 72, 0.16) 2px,
     transparent 2px,
     transparent 6px
   );
@@ -875,8 +875,8 @@ button {
   top: 0;
   bottom: 0;
   width: 2px;
-  background: #ffffff;
-  box-shadow: 0 0 8px rgba(0, 196, 255, 0.8);
+  background: #dc2626;
+  box-shadow: 0 0 6px rgba(220, 38, 38, 0.55);
   pointer-events: none;
   z-index: 15;
 }
@@ -965,11 +965,11 @@ input[type="color"] {
 }
 
 .file-drop {
-  border: 1px dashed #3b4052;
+  border: 1.5px dashed #fca5a5;
   border-radius: var(--radius-md);
   padding: 11px;
   text-align: center;
-  background: rgba(255, 255, 255, 0.02);
+  background: #fef2f2;
   transition: border-color 0.15s ease, background-color 0.15s ease;
   cursor: pointer;
   display: flex;
@@ -1082,7 +1082,7 @@ input[type="color"] {
 .preset-tile.active,
 .preset-tile:hover {
   border-color: var(--accent);
-  color: #fff;
+  color: #b91c1c;
   background: var(--accent-soft);
 }
 
@@ -1122,7 +1122,7 @@ input[type="color"] {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.75);
+  background: rgba(17, 24, 39, 0.55);
   display: none;
   align-items: center;
   justify-content: center;

@@ -396,7 +396,7 @@
       ctx.save();
       ctx.clearRect(0, 0, width, height);
 
-      ctx.fillStyle = subMode === 'collage' ? collage.bgColor : '#0f172a';
+      ctx.fillStyle = subMode === 'collage' ? collage.bgColor : '#ffffff';
       ctx.fillRect(0, 0, width, height);
 
       const filterCss = `brightness(${filter.brightness}%) contrast(${filter.contrast}%) saturate(${filter.saturate}%) blur(${filter.blur}px) sepia(${filter.sepia}%)`;
@@ -432,9 +432,9 @@
             ctx.filter = filterCss;
             this.drawImageCover(ctx, img, slot.x, slot.y, slot.w, slot.h);
           } else {
-            ctx.fillStyle = '#1e293b';
+            ctx.fillStyle = '#fef2f2';
             ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
-            ctx.fillStyle = '#64748b';
+            ctx.fillStyle = '#dc2626';
             ctx.font = '600 28px sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
@@ -454,17 +454,17 @@
 
     drawPlaceholder(ctx, width, height, title, sub) {
       ctx.save();
-      ctx.fillStyle = '#1e293b';
+      ctx.fillStyle = '#fef2f2';
       ctx.fillRect(28, 28, width - 56, height - 56);
-      ctx.strokeStyle = '#334155';
+      ctx.strokeStyle = '#fca5a5';
       ctx.lineWidth = 3;
       ctx.strokeRect(28, 28, width - 56, height - 56);
-      ctx.fillStyle = '#cbd5e1';
+      ctx.fillStyle = '#dc2626';
       ctx.font = '700 34px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(title, width / 2, height / 2 - 20);
-      ctx.fillStyle = '#64748b';
+      ctx.fillStyle = '#4b5563';
       ctx.font = '400 20px sans-serif';
       ctx.fillText(sub, width / 2, height / 2 + 24);
       ctx.restore();

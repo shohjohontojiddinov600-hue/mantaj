@@ -18,7 +18,7 @@
   const TEXT_STYLES = {
     classic: { color: '#ffffff', bgEnabled: true, bgColor: 'rgba(10, 12, 18, 0.72)', stroke: false, glow: false },
     subtitle: { color: '#fde047', bgEnabled: false, bgColor: 'rgba(0,0,0,0)', stroke: true, glow: false },
-    neon: { color: '#67e8f9', bgEnabled: false, bgColor: 'rgba(0,0,0,0)', stroke: false, glow: true },
+    neon: { color: '#fee2e2', bgEnabled: false, bgColor: 'rgba(0,0,0,0)', stroke: false, glow: true },
     clean: { color: '#ffffff', bgEnabled: false, bgColor: 'rgba(0,0,0,0)', stroke: true, glow: false }
   };
 
@@ -903,7 +903,7 @@
 
       ctx.save();
       ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = '#050608';
+      ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, width, height);
 
       ctx.filter = `brightness(${filter.brightness}%) contrast(${filter.contrast}%) saturate(${filter.saturate}%) sepia(${filter.sepia}%) grayscale(${filter.grayscale}%)`;
@@ -939,17 +939,17 @@
         }
       } else {
         ctx.filter = 'none';
-        ctx.fillStyle = '#14151a';
+        ctx.fillStyle = '#fef2f2';
         ctx.fillRect(24, 24, width - 48, height - 48);
-        ctx.strokeStyle = '#2b2e3a';
+        ctx.strokeStyle = '#fca5a5';
         ctx.lineWidth = 2;
         ctx.strokeRect(24, 24, width - 48, height - 48);
-        ctx.fillStyle = '#00c4ff';
+        ctx.fillStyle = '#dc2626';
         ctx.font = '700 28px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('Montaj Pro Studio', width / 2, height / 2 - 18);
-        ctx.fillStyle = '#9ca3af';
+        ctx.fillStyle = '#4b5563';
         ctx.font = '400 18px sans-serif';
         ctx.fillText('Chapdan + Video qo‘shish tugmasini bosing', width / 2, height / 2 + 20);
       }
@@ -980,7 +980,7 @@
         }
 
         if (textOverlay.glow) {
-          ctx.shadowColor = '#00c4ff';
+          ctx.shadowColor = '#dc2626';
           ctx.shadowBlur = 18;
         }
         if (textOverlay.stroke) {
