@@ -382,10 +382,13 @@
       await refreshSavedProjectsList();
     });
 
-    // Query params: ?mode=photo or ?templateId=1
+    // Query params: ?mode=photo|collage|video or ?templateId=1
     const params = new URLSearchParams(window.location.search);
     const modeParam = params.get('mode');
-    if (modeParam === 'photo' || modeParam === 'video') {
+    if (modeParam === 'collage') {
+      switchStudioMode('photo');
+      photoEditor?.setSubMode('collage');
+    } else if (modeParam === 'photo' || modeParam === 'video') {
       switchStudioMode(modeParam);
     }
 
@@ -456,6 +459,148 @@
     }
   }
 
+  async function openProfileModal() {
+    const body = document.getElementById('profile-modal-body');
+    if (!body) return;
+    openModal('profile-modal');
+
+    const user = getUser();
+    const token = getToken();
+    if (!user || !token) {
+      body.innerHTML = `
+        <div class="profile-header">
+          <div class="profile-avatar">?</div>
+          <div>
+            <strong>Mehmon foydalanuvchi</strong>
+            <div class="muted-note">Loyihalaringizni saqlash uchun hisobingizga kiring yoki ro'yxatdan o'ting.</div>
+          </div>
+        </div>
+        <div class="nav-actions" style="justify-content: flex-end;">
+          <button type="button" class="btn btn-secondary" id="profile-login-btn">Kirish</button>
+          <button type="button" class="btn btn-primary" id="profile-register-btn">Ro'yxatdan o'tish</button>
+        </div>
+      `;
+      body.querySelector('#profile-login-btn')?.addEventListener('click', () => {
+        closeModal('profile-modal');
+        setAuthTab('login');
+        openModal('auth-modal');
+      });
+      body.querySelector('#profile-register-btn')?.addEventListener('click', () => {
+        closeModal('profile-modal');
+        setAuthTab('register');
+        openModal('auth-modal');
+      });
+      return;
+    }
+
+    const initial = (user.username || 'U').slice(0, 1).toUpperCase();
+    body.innerHTML = `
+      <div class="profile-header">
+        <div class="profile-avatar">${escapeHtml(initial)}</div>
+        <div>
+          <strong>@${escapeHtml(user.username)}</strong>
+          <div class="muted-note">Faol Montaj Pro hisobi</div>
+        </div>
+      </div>
+      <div class="profile-stats">
+        <div class="profile-stat-box">
+          <strong id="profile-projects-count">...</strong>
+          <span class="muted-note">Saqlangan loyihalar</span>
+        </div>
+        <div class="profile-stat-box">
+          <strong>0 MB</strong>
+          <span class="muted-note">Server trafik sarfi</span>
+        </div>
+      </div>
+      <div class="nav-actions" style="justify-content: space-between;">
+        <button type="button" class="btn btn-secondary" id="profile-open-projects">Loyihalarim</button>
+        <div class="nav-actions">
+          <button type="button" class="btn btn-primary" id="profile-new-create">+ Yangi montaj</button>
+          <button type="button" class="btn btn-danger" id="profile-logout-btn">Chiqish</button>
+        </div>
+      </div>
+    `;
+
+    try {
+      const data = await apiFetch('/api/projects');
+      const countEl = body.querySelector('#profile-projects-count');
+      if (countEl) countEl.textContent = String((data.projects || []).length);
+    } catch {
+      const countEl = body.querySelector('#profile-projects-count');
+      if (countEl) countEl.textContent = '0';
+    }
+
+    body.querySelector('#profile-open-projects')?.addEventListener('click', () => {
+      closeModal('profile-modal');
+      if (document.getElementById('projects-modal')) {
+        document.getElementById('open-projects-btn')?.click();
+      } else {
+        window.location.href = '/studio.html';
+      }
+    });
+
+    body.querySelector('#profile-new-create')?.addEventListener('click', () => {
+      closeModal('profile-modal');
+      openModal('plus-create-modal');
+    });
+
+    body.querySelector('#profile-logout-btn')?.addEventListener('click', () => {
+      clearAuthSession();
+      closeModal('profile-modal');
+      showToast('Hisobdan chiqdingiz.', 'info');
+    });
+  }
+
+  function initBottomNavigation() {
+    document.getElementById('nav-plus-btn')?.addEventListener('click', () => {
+      openModal('plus-create-modal');
+    });
+
+    document.getElementById('nav-profile-btn')?.addEventListener('click', () => {
+      openProfileModal();
+    });
+
+    document.getElementById('nav-templates-btn')?.addEventListener('click', () => {
+      document.getElementById('open-templates-btn')?.click();
+    });
+
+    document.getElementById('nav-projects-btn')?.addEventListener('click', () => {
+      document.getElementById('open-projects-btn')?.click();
+    });
+
+    document.querySelectorAll('[data-create-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const action = btn.dataset.createAction;
+        closeModal('plus-create-modal');
+        const inStudio = Boolean(document.getElementById('video-workspace'));
+
+        if (!inStudio) {
+          if (action === 'templates') {
+            document.getElementById('landing-templates-grid')?.scrollIntoView({ behavior: 'smooth' });
+          } else {
+            window.location.href = `/studio.html?mode=${action}`;
+          }
+          return;
+        }
+
+        if (action === 'video') {
+          switchStudioMode('video');
+          document.getElementById('video-file-input')?.click();
+        } else if (action === 'photo') {
+          switchStudioMode('photo');
+          photoEditor?.setSubMode('single');
+          document.getElementById('photo-file-input')?.click();
+        } else if (action === 'collage') {
+          switchStudioMode('photo');
+          photoEditor?.setSubMode('collage');
+          document.getElementById('collage-files-input')?.click();
+        } else if (action === 'templates') {
+          document.getElementById('open-templates-btn')?.click();
+        }
+      });
+    });
+  }
+
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   }
@@ -467,6 +612,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     renderAuthHeader();
     initModalsAndAuth();
+    initBottomNavigation();
     initLandingPage();
     initStudioPage();
   });

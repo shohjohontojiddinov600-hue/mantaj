@@ -6,7 +6,7 @@
   <title>Montaj Pro — Tezkor Brauzer Video va Rasm Studiyasi</title>
   <link rel="stylesheet" href="/css/style.css" />
 </head>
-<body>
+<body class="landing-body">
   <header class="topbar">
     <a href="/" class="brand">
       <span class="brand-icon" aria-hidden="true">
@@ -198,6 +198,113 @@
       </div>
     </div>
   </div>
+
+  <!-- Quick Create (+) Modal -->
+  <div class="modal-backdrop" id="plus-create-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Yangi Montaj Yaratish</h3>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="plus-create-modal">Yopish</button>
+      </div>
+      <div class="modal-body">
+        <div class="quick-create-grid">
+          <button type="button" class="quick-create-card" data-create-action="video">
+            <span class="quick-create-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="23 7 16 12 23 17 23 7"></polygon>
+                <rect x="1" y="5" width="15" height="14" rx="2"></rect>
+              </svg>
+            </span>
+            <strong>Video Montaj</strong>
+            <span class="muted-note">Kesish, birlashtirish, musiqa va eksport</span>
+          </button>
+          <button type="button" class="quick-create-card" data-create-action="photo">
+            <span class="quick-create-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                <polyline points="21 15 16 10 5 21"></polyline>
+              </svg>
+            </span>
+            <strong>Rasm Tahrirlash</strong>
+            <span class="muted-note">O'lcham, filtrlar, matn va stikerlar</span>
+          </button>
+          <button type="button" class="quick-create-card" data-create-action="collage">
+            <span class="quick-create-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="7"></rect>
+                <rect x="14" y="3" width="7" height="7"></rect>
+                <rect x="14" y="14" width="7" height="7"></rect>
+                <rect x="3" y="14" width="7" height="7"></rect>
+              </svg>
+            </span>
+            <strong>Kollaj Maker</strong>
+            <span class="muted-note">2, 3 yoki 4 rasmli panjara</span>
+          </button>
+          <button type="button" class="quick-create-card" data-create-action="templates">
+            <span class="quick-create-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+            </span>
+            <strong>Tayyor Shablonlar</strong>
+            <span class="muted-note">Reels 9:16, YouTube 16:9</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div class="modal-backdrop" id="profile-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Profil</h3>
+        <button type="button" class="btn btn-ghost btn-sm" data-close-modal="profile-modal">Yopish</button>
+      </div>
+      <div class="modal-body" id="profile-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="bottom-nav" aria-label="Pastki menyu">
+    <a href="/" class="bottom-nav-item active">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"></path>
+      </svg>
+      <span>Asosiy</span>
+    </a>
+    <a href="#landing-templates-grid" class="bottom-nav-item">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+        <line x1="3" y1="10" x2="21" y2="10"></line>
+        <line x1="9" y1="10" x2="9" y2="20"></line>
+      </svg>
+      <span>Shablonlar</span>
+    </a>
+    <div class="bottom-nav-plus-wrap">
+      <button type="button" id="nav-plus-btn" class="bottom-nav-plus" title="Yangi montaj (+)" aria-label="Yangi montaj">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+      </button>
+    </div>
+    <a href="/studio.html" class="bottom-nav-item">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <polygon points="23 7 16 12 23 17 23 7"></polygon>
+        <rect x="1" y="5" width="15" height="14" rx="2"></rect>
+      </svg>
+      <span>Studiya</span>
+    </a>
+    <button type="button" id="nav-profile-btn" class="bottom-nav-item">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+        <circle cx="12" cy="7" r="4"></circle>
+      </svg>
+      <span>Profil</span>
+    </button>
+  </nav>
 
   <div class="toast-container" id="toast-container"></div>
 
